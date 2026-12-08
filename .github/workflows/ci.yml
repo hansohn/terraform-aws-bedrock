@@ -136,7 +136,7 @@ jobs:
           DIRECTORY: ${{ matrix.directory }}
 
       - name: Test
-        if: ${{ startsWith(matrix.directory, './modules/') }}
+        if: ${{ !startsWith(matrix.directory, './wrappers') }}
         working-directory: ${{ matrix.directory }}
         run: |
           if [ -d tests ]; then

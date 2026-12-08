@@ -135,13 +135,14 @@ test:
 	done
 .PHONY: test
 
-## Validate every example (downloads registry modules)
+## Validate every example and run its mocked tests (downloads registry modules)
 validate/examples:
 	@command -v terraform > /dev/null 2>&1 || (echo "[ERROR] terraform is not installed." && exit 1)
 	@for dir in $(EXAMPLE_DIRS); do \
 		echo "[INFO] Validating '$$dir'."; \
 		terraform -chdir="$$dir" init -backend=false -input=false > /dev/null; \
 		terraform -chdir="$$dir" validate; \
+		if [ -d "$$dir/tests" ]; then terraform -chdir="$$dir" test; fi; \
 	done
 .PHONY: validate/examples
 
