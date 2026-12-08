@@ -86,7 +86,7 @@ variable "cloudwatch_config" {
 ################################################################################
 
 variable "attach_s3_bucket_policy" {
-  description = "Determines whether the module attaches the generated policy to the destination bucket(s). This replaces any existing bucket policy, so merge other statements in with `source_s3_bucket_policy_documents`. When `false`, attach the `s3_bucket_policy` and `large_data_s3_bucket_policy` outputs yourself before applying this module"
+  description = "Determines whether the module attaches the generated bucket policy before it enables logging. It attaches `s3_bucket_policy` to `s3_config.bucket_name` (which also covers large data in the same bucket), or `large_data_s3_bucket_policy` to the large data bucket when `s3_config` is not set. This replaces any existing bucket policy, so merge other statements in with `source_s3_bucket_policy_documents`. Bedrock checks write access when logging is enabled, so a policy the module does not attach must be attached in an earlier apply"
   type        = bool
   default     = false
 }

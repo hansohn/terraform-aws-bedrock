@@ -12,12 +12,12 @@ output "region" {
 ################################################################################
 
 output "s3_bucket_policy" {
-  description = "Bucket policy that lets Bedrock write invocation logs to `s3_config.bucket_name`. Attach it before applying this module, or set `attach_s3_bucket_policy`"
+  description = "Bucket policy that lets Bedrock write invocation logs to `s3_config.bucket_name`. Set `attach_s3_bucket_policy`, or attach it in an earlier apply: Bedrock checks write access when logging is enabled"
   value       = try(data.aws_iam_policy_document.s3[0].json, null)
 }
 
 output "large_data_s3_bucket_policy" {
-  description = "Bucket policy that lets Bedrock write large CloudWatch payloads to `cloudwatch_config.large_data_delivery_s3_config.bucket_name`. Not needed when that bucket is `s3_config.bucket_name`, because `s3_bucket_policy` already covers it"
+  description = "Bucket policy that lets Bedrock write large CloudWatch payloads to `cloudwatch_config.large_data_delivery_s3_config.bucket_name`. Not needed when that bucket is `s3_config.bucket_name`, because `s3_bucket_policy` already covers it. The module attaches it with `attach_s3_bucket_policy` only when `s3_config` is not set; otherwise attach it in an earlier apply"
   value       = try(data.aws_iam_policy_document.large_data[0].json, null)
 }
 
@@ -67,7 +67,8 @@ output "kms_key_statements" {
 
 output "cloudwatch_log_group_name" {
   description = "Name of the CloudWatch log group receiving invocation logs"
-  value       = local.enable_cloudwatch ? local.log_group_name : null
+  # From the resource when the module creates it, so consumers wait for the log group.
+  value = local.create_cloudwatch_log_group ? try(aws_cloudwatch_log_group.this[0].name, null) : (local.enable_cloudwatch ? local.log_group_name : null)
 }
 
 output "cloudwatch_log_group_arn" {
@@ -86,7 +87,7 @@ output "iam_role_name" {
 
 output "iam_role_arn" {
   description = "ARN of the IAM role Bedrock assumes to write to CloudWatch Logs"
-  value       = try(aws_iam_role.this[0].arn, var.cloudwatch_config.role_arn, null)
+  value       = local.create_iam_role ? try(aws_iam_role.this[0].arn, null) : (local.enable_cloudwatch ? var.cloudwatch_config.role_arn : null)
 }
 
 output "iam_role_unique_id" {

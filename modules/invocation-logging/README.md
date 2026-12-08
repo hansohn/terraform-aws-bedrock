@@ -62,10 +62,13 @@ See [examples/enterprise](../../examples/enterprise) for the bucket configuratio
   - `attach_s3_bucket_policy = true` attaches it for you, in the right order. It replaces
     any existing bucket policy, so merge your other statements in with
     `source_s3_bucket_policy_documents`.
-  - Otherwise, attach the `s3_bucket_policy` output yourself before applying this module.
+  - Otherwise, attach the `s3_bucket_policy` output in an earlier apply. Terraform
+    cannot order a policy built from this module's output before the module's own
+    logging configuration.
 - **Large payloads.** With CloudWatch Logs, bodies over 100 KB go to
-  `cloudwatch_config.large_data_delivery_s3_config`. If that is a different bucket from
-  `s3_config`, attach the `large_data_s3_bucket_policy` output to it yourself.
+  `cloudwatch_config.large_data_delivery_s3_config`. Use the `s3_config` bucket, or no
+  `s3_config`, and `attach_s3_bucket_policy` covers it. For a separate bucket next to
+  `s3_config`, attach the `large_data_s3_bucket_policy` output in an earlier apply.
 - **Customer managed keys.** Add the `kms_key_statements` output to the key policy of any
   key used for the bucket (SSE-KMS) or the log group. The statements are in the shape the
   [terraform-aws-modules/kms](https://github.com/terraform-aws-modules/terraform-aws-kms)
@@ -93,13 +96,14 @@ See [examples/enterprise](../../examples/enterprise) for the bucket configuratio
 | [aws_cloudwatch_log_group.this](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/cloudwatch_log_group) | resource |
 | [aws_iam_role.this](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/iam_role) | resource |
 | [aws_iam_role_policy.this](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/iam_role_policy) | resource |
+| [aws_s3_bucket_policy.large_data](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/s3_bucket_policy) | resource |
 | [aws_s3_bucket_policy.this](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/s3_bucket_policy) | resource |
 
 ## Inputs
 
 | Name | Description | Type | Default | Required |
 | ---- | ----------- | ---- | ------- | :------: |
-| <a name="input_attach_s3_bucket_policy"></a> [attach\_s3\_bucket\_policy](#input\_attach\_s3\_bucket\_policy) | Determines whether the module attaches the generated policy to the destination bucket(s). This replaces any existing bucket policy, so merge other statements in with `source_s3_bucket_policy_documents`. When `false`, attach the `s3_bucket_policy` and `large_data_s3_bucket_policy` outputs yourself before applying this module | `bool` | `false` | no |
+| <a name="input_attach_s3_bucket_policy"></a> [attach\_s3\_bucket\_policy](#input\_attach\_s3\_bucket\_policy) | Determines whether the module attaches the generated bucket policy before it enables logging. It attaches `s3_bucket_policy` to `s3_config.bucket_name` (which also covers large data in the same bucket), or `large_data_s3_bucket_policy` to the large data bucket when `s3_config` is not set. This replaces any existing bucket policy, so merge other statements in with `source_s3_bucket_policy_documents`. Bedrock checks write access when logging is enabled, so a policy the module does not attach must be attached in an earlier apply | `bool` | `false` | no |
 | <a name="input_cloudwatch_config"></a> [cloudwatch\_config](#input\_cloudwatch\_config) | Delivers invocation logs to CloudWatch Logs. `log_group_name` and `role_arn` are only used when the module does not create them (`create_cloudwatch_log_group`, `create_iam_role`). Bodies over 100 KB go to `large_data_delivery_s3_config` when set | <pre>object({<br/>    log_group_name = optional(string)<br/>    role_arn       = optional(string)<br/>    large_data_delivery_s3_config = optional(object({<br/>      bucket_name = string<br/>      key_prefix  = optional(string)<br/>    }))<br/>  })</pre> | `null` | no |
 | <a name="input_cloudwatch_log_group_class"></a> [cloudwatch\_log\_group\_class](#input\_cloudwatch\_log\_group\_class) | Log class of the log group. Valid values are `STANDARD` and `INFREQUENT_ACCESS` | `string` | `null` | no |
 | <a name="input_cloudwatch_log_group_kms_key_id"></a> [cloudwatch\_log\_group\_kms\_key\_id](#input\_cloudwatch\_log\_group\_kms\_key\_id) | ARN of the KMS key used to encrypt the log group. The key policy must allow CloudWatch Logs to use it (see the `kms_key_statements` output) | `string` | `null` | no |
@@ -135,7 +139,7 @@ See [examples/enterprise](../../examples/enterprise) for the bucket configuratio
 | <a name="output_iam_role_name"></a> [iam\_role\_name](#output\_iam\_role\_name) | Name of the IAM role Bedrock assumes to write to CloudWatch Logs |
 | <a name="output_iam_role_unique_id"></a> [iam\_role\_unique\_id](#output\_iam\_role\_unique\_id) | Stable and unique string identifying the IAM role |
 | <a name="output_kms_key_statements"></a> [kms\_key\_statements](#output\_kms\_key\_statements) | KMS key policy statements that let Bedrock (S3 SSE-KMS) and CloudWatch Logs (log group encryption) use a customer managed key, in the shape the `terraform-aws-modules/kms` module's `key_statements` input takes |
-| <a name="output_large_data_s3_bucket_policy"></a> [large\_data\_s3\_bucket\_policy](#output\_large\_data\_s3\_bucket\_policy) | Bucket policy that lets Bedrock write large CloudWatch payloads to `cloudwatch_config.large_data_delivery_s3_config.bucket_name`. Not needed when that bucket is `s3_config.bucket_name`, because `s3_bucket_policy` already covers it |
+| <a name="output_large_data_s3_bucket_policy"></a> [large\_data\_s3\_bucket\_policy](#output\_large\_data\_s3\_bucket\_policy) | Bucket policy that lets Bedrock write large CloudWatch payloads to `cloudwatch_config.large_data_delivery_s3_config.bucket_name`. Not needed when that bucket is `s3_config.bucket_name`, because `s3_bucket_policy` already covers it. The module attaches it with `attach_s3_bucket_policy` only when `s3_config` is not set; otherwise attach it in an earlier apply |
 | <a name="output_region"></a> [region](#output\_region) | Region the model invocation logging configuration applies to. The configuration is a per-account, per-Region singleton |
-| <a name="output_s3_bucket_policy"></a> [s3\_bucket\_policy](#output\_s3\_bucket\_policy) | Bucket policy that lets Bedrock write invocation logs to `s3_config.bucket_name`. Attach it before applying this module, or set `attach_s3_bucket_policy` |
+| <a name="output_s3_bucket_policy"></a> [s3\_bucket\_policy](#output\_s3\_bucket\_policy) | Bucket policy that lets Bedrock write invocation logs to `s3_config.bucket_name`. Set `attach_s3_bucket_policy`, or attach it in an earlier apply: Bedrock checks write access when logging is enabled |
 <!-- END_TF_DOCS -->

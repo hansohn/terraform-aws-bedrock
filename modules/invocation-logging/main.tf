@@ -46,6 +46,11 @@ locals {
   # Large data shares the primary bucket policy when both use the same bucket.
   large_data_shares_bucket = local.enable_s3 && local.large_data_config != null ? var.s3_config.bucket_name == local.large_data_config.bucket_name : false
 
+  # Bucket names can be unknown at plan time, so the module only attaches the large data
+  # policy when it is the only S3 destination. A separate large data bucket next to
+  # `s3_config` needs the `large_data_s3_bucket_policy` output attached in advance.
+  attach_large_data_policy = var.attach_s3_bucket_policy && local.large_data_config != null && !local.enable_s3
+
   bedrock_source_conditions = [
     {
       test     = "StringEquals"
@@ -80,7 +85,8 @@ resource "aws_bedrock_model_invocation_logging_configuration" "this" {
 
       content {
         bucket_name = s3_config.value.bucket_name
-        key_prefix  = s3_config.value.key_prefix
+        # The same trimmed prefix as the bucket policy, so both always match.
+        key_prefix = local.s3_key_prefix != "" ? local.s3_key_prefix : null
       }
     }
 
@@ -96,7 +102,7 @@ resource "aws_bedrock_model_invocation_logging_configuration" "this" {
 
           content {
             bucket_name = large_data_delivery_s3_config.value.bucket_name
-            key_prefix  = large_data_delivery_s3_config.value.key_prefix
+            key_prefix  = local.large_data_key_prefix != "" ? local.large_data_key_prefix : null
           }
         }
       }
@@ -106,6 +112,7 @@ resource "aws_bedrock_model_invocation_logging_configuration" "this" {
   # Bedrock checks write access when the configuration is saved, so grant it first.
   depends_on = [
     aws_s3_bucket_policy.this,
+    aws_s3_bucket_policy.large_data,
     aws_iam_role_policy.this,
   ]
 }
@@ -202,6 +209,15 @@ resource "aws_s3_bucket_policy" "this" {
 
   bucket = var.s3_config.bucket_name
   policy = data.aws_iam_policy_document.s3[0].json
+}
+
+resource "aws_s3_bucket_policy" "large_data" {
+  count = local.attach_large_data_policy ? 1 : 0
+
+  region = var.region
+
+  bucket = local.large_data_config.bucket_name
+  policy = data.aws_iam_policy_document.large_data[0].json
 }
 
 ################################################################################

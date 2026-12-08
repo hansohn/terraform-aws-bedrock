@@ -173,6 +173,21 @@ run "s3_policy_with_prefix" {
   }
 
   assert {
+    condition     = aws_bedrock_model_invocation_logging_configuration.this[0].logging_config[0].s3_config[0].key_prefix == "bedrock"
+    error_message = "Bedrock should receive the same trimmed prefix that the bucket policy uses."
+  }
+
+  assert {
+    condition = jsonencode([
+      for c in data.aws_iam_policy_document.s3[0].statement[0].condition : [c.test, c.variable, c.values]
+      ]) == jsonencode([
+      ["ArnLike", "aws:SourceArn", ["arn:aws:bedrock:us-east-1:123456789012:*"]],
+      ["StringEquals", "aws:SourceAccount", ["123456789012"]],
+    ])
+    error_message = "Only Bedrock in this account and Region should be able to write logs."
+  }
+
+  assert {
     condition     = length(aws_iam_role.this) == 0 && length(aws_cloudwatch_log_group.this) == 0
     error_message = "S3-only delivery needs no role or log group."
   }
@@ -237,5 +252,76 @@ run "large_data_shares_bucket" {
   assert {
     condition     = data.aws_iam_policy_document.s3[0].statement[1].resources == toset(["arn:aws:s3:::logs/large/*"])
     error_message = "Large data writes should be limited to the large data prefix."
+  }
+}
+
+run "large_data_only_policy_attached" {
+  command = plan
+
+  variables {
+    attach_s3_bucket_policy = true
+    cloudwatch_config = {
+      large_data_delivery_s3_config = {
+        bucket_name = "large"
+      }
+    }
+  }
+
+  assert {
+    condition     = length(aws_s3_bucket_policy.large_data) == 1 && aws_s3_bucket_policy.large_data[0].bucket == "large"
+    error_message = "With no s3_config, the large data policy should be attached to the large data bucket."
+  }
+
+  assert {
+    condition     = data.aws_iam_policy_document.large_data[0].statement[0].resources == toset(["arn:aws:s3:::large/*"])
+    error_message = "Without a prefix, large data writes cover the whole bucket."
+  }
+}
+
+run "large_data_separate_bucket" {
+  command = plan
+
+  variables {
+    attach_s3_bucket_policy = true
+    s3_config = {
+      bucket_name = "logs"
+    }
+    cloudwatch_config = {
+      large_data_delivery_s3_config = {
+        bucket_name = "large"
+        key_prefix  = "/payloads/"
+      }
+    }
+  }
+
+  assert {
+    condition     = length(aws_s3_bucket_policy.this) == 1 && length(aws_s3_bucket_policy.large_data) == 0
+    error_message = "Only the primary bucket policy is attached when a separate large data bucket is used."
+  }
+
+  assert {
+    condition     = length(data.aws_iam_policy_document.s3[0].statement) == 1 && output.large_data_s3_bucket_policy != null
+    error_message = "A separate large data bucket gets its own policy output."
+  }
+
+  assert {
+    condition     = aws_bedrock_model_invocation_logging_configuration.this[0].logging_config[0].cloudwatch_config[0].large_data_delivery_s3_config[0].key_prefix == "payloads"
+    error_message = "The large data prefix should be trimmed to match the bucket policy."
+  }
+}
+
+run "disabled_outputs" {
+  command = plan
+
+  variables {
+    create = false
+    cloudwatch_config = {
+      role_arn = "arn:aws:iam::123456789012:role/byo"
+    }
+  }
+
+  assert {
+    condition     = output.iam_role_arn == null && output.cloudwatch_log_group_name == null
+    error_message = "A disabled module should not report a role or log group."
   }
 }
