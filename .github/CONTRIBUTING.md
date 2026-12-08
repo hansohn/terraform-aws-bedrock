@@ -1,6 +1,6 @@
-# Contributing to terraform-aws-module-template
+# Contributing to terraform-aws-bedrock
 
-Thank you for your interest in contributing to terraform-aws-module-template! This document provides guidelines and instructions for contributing to this project.
+Thank you for your interest in contributing to terraform-aws-bedrock! This document provides guidelines and instructions for contributing to this project.
 
 ## Table of Contents
 
@@ -22,8 +22,8 @@ This project adheres to a [Code of Conduct](https://github.com/hansohn/.github/b
 Before you begin contributing, please:
 
 1. Read the [README.md](../README.md) to understand the project
-2. Check existing [issues](https://github.com/hansohn/terraform-aws-module-template/issues) and [pull requests](https://github.com/hansohn/terraform-aws-module-template/pulls)
-3. Ask questions with a [Support Request](https://github.com/hansohn/terraform-aws-module-template/issues/new?template=support-request.yml)
+2. Check existing [issues](https://github.com/hansohn/terraform-aws-bedrock/issues) and [pull requests](https://github.com/hansohn/terraform-aws-bedrock/pulls)
+3. Ask questions with a [Support Request](https://github.com/hansohn/terraform-aws-bedrock/issues/new?template=support-request.yml)
 
 ## Development Setup
 
@@ -44,8 +44,8 @@ Before you begin contributing, please:
 
 1. **Fork and clone the repository:**
    ```bash
-   git clone https://github.com/YOUR-USERNAME/terraform-aws-module-template.git
-   cd terraform-aws-module-template
+   git clone https://github.com/YOUR-USERNAME/terraform-aws-bedrock.git
+   cd terraform-aws-bedrock
    ```
 
 2. **Optionally, start a dev shell** (pulls the tooling image and mounts the repo):
@@ -99,7 +99,15 @@ We welcome various types of contributions:
 - Run `terraform fmt` before committing
 - Type all variables and document every variable and output
 - Pin module sources and provider versions
-- Keep resources organized across `main.tf`, `variables.tf`, `outputs.tf`, and `versions.tf`
+- Each capability is a standalone submodule under `modules/<name>/` with `main.tf`, `variables.tf`, `outputs.tf`, `versions.tf`, `README.md` and `tests/`. There is no root module.
+- Follow the [terraform-aws-modules](https://github.com/terraform-aws-modules) interface conventions:
+  - `create`, `region` and `tags` come first in `variables.tf`, then one `# ####` banner section per resource
+  - A `create_<resource>` toggle per optional resource, and `<resource>_tags` for per-resource tags
+  - Mirror provider argument names in inputs; default optional arguments to `null` so the provider default applies
+  - Name the primary resource `this`; set `region = var.region` on every regional resource
+  - Wrap indexed outputs in `try(..., null)`
+- Set each submodule's `aws` provider floor to the oldest release that has every argument it uses
+- Never hard-code model IDs or regional ARNs as defaults; look them up or take them as inputs
 - Follow the [Terraform style conventions](https://developer.hashicorp.com/terraform/language/syntax/style)
 
 ### Makefile Conventions
@@ -131,9 +139,10 @@ Before submitting a PR, ensure:
    make docs
    ```
 
-3. **The module validates and its tests pass:**
+3. **Every submodule validates and its tests pass, and every example validates:**
    ```bash
    make test
+   make validate/examples
    ```
 
 4. **Optionally, the security scan passes:**
@@ -143,14 +152,17 @@ Before submitting a PR, ensure:
 
 `make all` runs steps 1-3, using `make docs/check` to verify the docs instead of regenerating them.
 
+Mocked tests cannot catch errors that only the Bedrock API reports. Before a release, run
+`terraform plan` for each example against a real account.
+
 ### CI/CD Testing
 
 All pull requests automatically run:
 - yamllint, actionlint and zizmor on YAML and workflows
 - A trivy scan for Terraform misconfigurations
-- `terraform fmt`, `terraform validate` and tflint on the module and each example
-- `terraform test` on the module
-- A `terraform-docs` output check
+- `terraform fmt`, `terraform validate` and tflint on each submodule, example and wrapper
+- `terraform test` on each submodule
+- A `terraform-docs` output check on each submodule
 - Validation and tests on the minimum supported Terraform version (`1.9.0`) as well as the version in the tooling image
 - A Conventional Commits check on the PR title
 
@@ -181,7 +193,7 @@ All pull requests automatically run:
 
 ### Bug Reports
 
-Use the [Bug Report template](https://github.com/hansohn/terraform-aws-module-template/issues/new?template=bug-report.yml) and include:
+Use the [Bug Report template](https://github.com/hansohn/terraform-aws-bedrock/issues/new?template=bug-report.yml) and include:
 - Clear description of the issue
 - Steps to reproduce
 - Expected vs actual behavior
@@ -190,7 +202,7 @@ Use the [Bug Report template](https://github.com/hansohn/terraform-aws-module-te
 
 ### Feature Requests
 
-Use the [Feature Request template](https://github.com/hansohn/terraform-aws-module-template/issues/new?template=feature-request.yml) and describe:
+Use the [Feature Request template](https://github.com/hansohn/terraform-aws-bedrock/issues/new?template=feature-request.yml) and describe:
 - The problem or use case
 - Proposed solution
 - Alternative approaches considered
@@ -198,7 +210,7 @@ Use the [Feature Request template](https://github.com/hansohn/terraform-aws-modu
 
 ### Support Requests
 
-Use the [Support Request template](https://github.com/hansohn/terraform-aws-module-template/issues/new?template=support-request.yml) for:
+Use the [Support Request template](https://github.com/hansohn/terraform-aws-bedrock/issues/new?template=support-request.yml) for:
 - Questions about usage
 - Help with configuration
 - General inquiries
@@ -213,8 +225,8 @@ By contributing to this project, you agree that your contributions will be licen
 
 ## Questions?
 
-- Open a [Support Request](https://github.com/hansohn/terraform-aws-module-template/issues/new?template=support-request.yml)
-- Check existing [Issues](https://github.com/hansohn/terraform-aws-module-template/issues)
+- Open a [Support Request](https://github.com/hansohn/terraform-aws-bedrock/issues/new?template=support-request.yml)
+- Check existing [Issues](https://github.com/hansohn/terraform-aws-bedrock/issues)
 - Review the [README](../README.md)
 
 Thank you for contributing! 🎉

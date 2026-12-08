@@ -7,19 +7,14 @@
     "helpers:pinGitHubActionDigests",
     "schedule:weekly"
   ],
-  "description": "Renovate manages Terraform provider constraints, the tflint plugin, GitHub Actions and the pinned tool versions declared in workflow env blocks.",
+  "description": "Renovate manages Terraform provider constraints, the module versions pinned in examples, the tflint plugin, pre-commit hook revisions, GitHub Actions and the pinned tool versions declared in workflow env blocks.",
   "enabledManagers": [
     "terraform",
     "tflint-plugin",
     "github-actions",
+    "pre-commit",
     "custom.regex"
   ],
-  "terraform": {
-    "ignorePaths": [
-      "**/context.tf",
-      "examples/**"
-    ]
-  },
   "customManagers": [
     {
       "customType": "regex",
@@ -31,5 +26,8 @@
         "# renovate: datasource=(?<datasource>\\S+) depName=(?<depName>\\S+)(?: extractVersion=(?<extractVersion>\\S+))?\\s+\\w+_VERSION: '(?<currentValue>[^']+)'"
       ]
     }
-  ]
+  ],
+  "pre-commit": {
+    "enabled": true
+  }
 }

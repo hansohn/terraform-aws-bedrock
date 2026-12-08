@@ -96,7 +96,7 @@ jobs:
       - name: Build Matrix
         id: matrix
         run: |
-          # Every directory with a versions.tf: the module root and examples.
+          # Every directory with a versions.tf: submodules, examples and wrappers.
           dirs=$(find . -name versions.tf -not -path '*/.terraform/*' -exec dirname {} \; \
             | sort | jq -R . | jq -sc .)
           echo "directories=${dirs}" >> "$GITHUB_OUTPUT"
@@ -136,14 +136,18 @@ jobs:
           DIRECTORY: ${{ matrix.directory }}
 
       - name: Test
-        if: ${{ !startsWith(matrix.directory, './examples/') }}
+        if: ${{ startsWith(matrix.directory, './modules/') }}
         working-directory: ${{ matrix.directory }}
-        run: terraform test
+        run: |
+          if [ -d tests ]; then
+            terraform test
+          fi
 
       - name: Terraform Docs
-        if: ${{ !startsWith(matrix.directory, './examples/') }}
+        if: ${{ startsWith(matrix.directory, './modules/') }}
         run: |
           terraform-docs \
+            --config "${GITHUB_WORKSPACE}/.terraform-docs.yml" \
             --output-check \
             --output-file README.md \
             --output-mode inject \

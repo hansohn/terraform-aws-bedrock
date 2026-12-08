@@ -17,6 +17,9 @@ export AWS_PROFILE ?= unknown
 export AWS_DEFAULT_REGION ?= us-west-2
 export REPO_NAME := $(shell basename ${PWD})
 
+MODULE_DIRS  := $(patsubst %/,%,$(sort $(dir $(wildcard modules/*/versions.tf))))
+EXAMPLE_DIRS := $(patsubst %/,%,$(sort $(dir $(wildcard examples/*/versions.tf))))
+
 DOCKER_IMAGE ?= hansohn/terraform-aws
 DOCKER_TAG   ?= latest
 DOCKER_PULL  ?= always
@@ -99,33 +102,51 @@ lint: lint/yaml lint/actions lint/terraform
 # docs
 #-------------------------------------------------------------------------------
 
-## Generate the terraform-docs section of the README
+## Generate the terraform-docs section of every submodule README
 docs:
 	@command -v terraform-docs > /dev/null 2>&1 || (echo "[ERROR] terraform-docs is not installed." && exit 1)
-	@terraform-docs markdown table --output-file README.md --output-mode inject .
+	@for dir in $(MODULE_DIRS); do \
+		echo "[INFO] Generating docs for '$$dir'."; \
+		terraform-docs --config "$(PROJECT_PATH)/.terraform-docs.yml" markdown table --output-file README.md --output-mode inject "$$dir"; \
+	done
 .PHONY: docs
 
-## Check that the README terraform-docs section is current
+## Check that every submodule README terraform-docs section is current
 docs/check:
 	@command -v terraform-docs > /dev/null 2>&1 || (echo "[ERROR] terraform-docs is not installed." && exit 1)
-	@terraform-docs markdown table --output-check --output-file README.md --output-mode inject .
+	@for dir in $(MODULE_DIRS); do \
+		echo "[INFO] Checking docs for '$$dir'."; \
+		terraform-docs --config "$(PROJECT_PATH)/.terraform-docs.yml" markdown table --output-check --output-file README.md --output-mode inject "$$dir"; \
+	done
 .PHONY: docs/check
 
 #-------------------------------------------------------------------------------
 # test
 #-------------------------------------------------------------------------------
 
-## Validate the module and run terraform test
+## Validate every submodule and run its terraform tests
 test:
 	@command -v terraform > /dev/null 2>&1 || (echo "[ERROR] terraform is not installed." && exit 1)
-	@echo "[INFO] Testing '$(REPO_NAME)'."
-	@terraform init -backend=false -input=false > /dev/null
-	@terraform validate
-	@terraform test
+	@for dir in $(MODULE_DIRS); do \
+		echo "[INFO] Testing '$$dir'."; \
+		terraform -chdir="$$dir" init -backend=false -input=false > /dev/null; \
+		terraform -chdir="$$dir" validate; \
+		if [ -d "$$dir/tests" ]; then terraform -chdir="$$dir" test; fi; \
+	done
 .PHONY: test
 
-## Run all linters, the docs check and tests
-all: lint docs/check test
+## Validate every example (downloads registry modules)
+validate/examples:
+	@command -v terraform > /dev/null 2>&1 || (echo "[ERROR] terraform is not installed." && exit 1)
+	@for dir in $(EXAMPLE_DIRS); do \
+		echo "[INFO] Validating '$$dir'."; \
+		terraform -chdir="$$dir" init -backend=false -input=false > /dev/null; \
+		terraform -chdir="$$dir" validate; \
+	done
+.PHONY: validate/examples
+
+## Run all linters, the docs check, tests and example validation
+all: lint docs/check test validate/examples
 .PHONY: all
 
 #-------------------------------------------------------------------------------
