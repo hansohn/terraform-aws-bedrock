@@ -89,8 +89,9 @@ module "inference_profile" {
 
   create_consumer_policy = true
   consumer_policy_guardrail = {
-    arn     = module.guardrail.guardrail_arn
-    version = module.guardrail.version
+    arn         = module.guardrail.guardrail_arn
+    version     = module.guardrail.version
+    profile_arn = module.guardrail.guardrail_profile_arn
   }
 }
 ```

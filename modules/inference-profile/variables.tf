@@ -38,7 +38,7 @@ variable "description" {
 }
 
 variable "copy_from" {
-  description = "Model the profile routes to: a foundation model ARN (single Region), a system-defined inference profile ARN (cross-Region), or a system-defined inference profile ID such as `us.anthropic.claude-sonnet-4-5-20250929-v1:0`, which is looked up in the profile's Region"
+  description = "Model the profile routes to: a foundation model ARN (single Region), a system-defined inference profile ARN (cross-Region), or a system-defined inference profile ID such as `us.anthropic.claude-sonnet-4-5-20250929-v1:0`, which is looked up in the profile's Region. The value must be known at plan time"
   type        = string
   default     = null
 
@@ -99,10 +99,11 @@ variable "consumer_policy_actions" {
 }
 
 variable "consumer_policy_guardrail" {
-  description = "Guardrail every invocation must apply. When set, the consumer policy only allows requests that specify this guardrail (and `version`, when given) and denies all others, using the `bedrock:GuardrailIdentifier` condition key. Set `kms_key_arn` when the guardrail is encrypted with a customer managed key, so callers can decrypt it"
+  description = "Guardrail every invocation must apply. When set, the consumer policy only allows requests through this profile that specify this guardrail (and `version`, when given; `DRAFT` or `null` means the unqualified ARN) and denies all others, using the `bedrock:GuardrailIdentifier` condition key. Set `profile_arn` for a guardrail with `cross_region_config`, so callers can apply it in every destination Region. Set `kms_key_arn` when the guardrail is encrypted with a customer managed key, so callers can decrypt it"
   type = object({
     arn         = string
     version     = optional(string)
+    profile_arn = optional(string)
     kms_key_arn = optional(string)
   })
   default = null

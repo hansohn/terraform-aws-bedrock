@@ -42,6 +42,7 @@ module "inference_profile" {
   consumer_policy_guardrail = {
     arn         = module.guardrail.guardrail_arn
     version     = module.guardrail.version
+    profile_arn = module.guardrail.guardrail_profile_arn
     kms_key_arn = module.kms.key_arn
   }
 }
@@ -95,12 +96,12 @@ resource "aws_iam_role_policy_attachment" "app" {
 | ---- | ----------- | ---- | ------- | :------: |
 | <a name="input_consumer_policy_actions"></a> [consumer\_policy\_actions](#input\_consumer\_policy\_actions) | Invocation actions granted by the consumer policy. The defaults also cover the Converse and ConverseStream APIs | `list(string)` | <pre>[<br/>  "bedrock:InvokeModel",<br/>  "bedrock:InvokeModelWithResponseStream"<br/>]</pre> | no |
 | <a name="input_consumer_policy_description"></a> [consumer\_policy\_description](#input\_consumer\_policy\_description) | Description of the consumer IAM policy | `string` | `null` | no |
-| <a name="input_consumer_policy_guardrail"></a> [consumer\_policy\_guardrail](#input\_consumer\_policy\_guardrail) | Guardrail every invocation must apply. When set, the consumer policy only allows requests that specify this guardrail (and `version`, when given) and denies all others, using the `bedrock:GuardrailIdentifier` condition key. Set `kms_key_arn` when the guardrail is encrypted with a customer managed key, so callers can decrypt it | <pre>object({<br/>    arn         = string<br/>    version     = optional(string)<br/>    kms_key_arn = optional(string)<br/>  })</pre> | `null` | no |
+| <a name="input_consumer_policy_guardrail"></a> [consumer\_policy\_guardrail](#input\_consumer\_policy\_guardrail) | Guardrail every invocation must apply. When set, the consumer policy only allows requests through this profile that specify this guardrail (and `version`, when given; `DRAFT` or `null` means the unqualified ARN) and denies all others, using the `bedrock:GuardrailIdentifier` condition key. Set `profile_arn` for a guardrail with `cross_region_config`, so callers can apply it in every destination Region. Set `kms_key_arn` when the guardrail is encrypted with a customer managed key, so callers can decrypt it | <pre>object({<br/>    arn         = string<br/>    version     = optional(string)<br/>    profile_arn = optional(string)<br/>    kms_key_arn = optional(string)<br/>  })</pre> | `null` | no |
 | <a name="input_consumer_policy_name"></a> [consumer\_policy\_name](#input\_consumer\_policy\_name) | Name of the consumer IAM policy. Defaults to `name` | `string` | `null` | no |
 | <a name="input_consumer_policy_path"></a> [consumer\_policy\_path](#input\_consumer\_policy\_path) | Path of the consumer IAM policy | `string` | `null` | no |
 | <a name="input_consumer_policy_tags"></a> [consumer\_policy\_tags](#input\_consumer\_policy\_tags) | A map of additional tags to add to the consumer IAM policy | `map(string)` | `{}` | no |
 | <a name="input_consumer_policy_use_name_prefix"></a> [consumer\_policy\_use\_name\_prefix](#input\_consumer\_policy\_use\_name\_prefix) | Determines whether the consumer IAM policy name is used as a prefix | `bool` | `true` | no |
-| <a name="input_copy_from"></a> [copy\_from](#input\_copy\_from) | Model the profile routes to: a foundation model ARN (single Region), a system-defined inference profile ARN (cross-Region), or a system-defined inference profile ID such as `us.anthropic.claude-sonnet-4-5-20250929-v1:0`, which is looked up in the profile's Region | `string` | `null` | no |
+| <a name="input_copy_from"></a> [copy\_from](#input\_copy\_from) | Model the profile routes to: a foundation model ARN (single Region), a system-defined inference profile ARN (cross-Region), or a system-defined inference profile ID such as `us.anthropic.claude-sonnet-4-5-20250929-v1:0`, which is looked up in the profile's Region. The value must be known at plan time | `string` | `null` | no |
 | <a name="input_create"></a> [create](#input\_create) | Determines whether resources will be created (affects all resources) | `bool` | `true` | no |
 | <a name="input_create_consumer_policy"></a> [create\_consumer\_policy](#input\_create\_consumer\_policy) | Determines whether an IAM policy is created that lets callers invoke models only through this inference profile. The policy document is available as `consumer_policy_json` either way | `bool` | `false` | no |
 | <a name="input_description"></a> [description](#input\_description) | Description of the application inference profile | `string` | `null` | no |

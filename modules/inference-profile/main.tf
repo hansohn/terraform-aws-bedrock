@@ -64,10 +64,20 @@ locals {
   # Presence is decided by null checks on the input, which stay known at plan time even
   # when the guardrail ARN or version come from a guardrail created in the same apply.
   require_guardrail = var.consumer_policy_guardrail != null
+  # `bedrock:GuardrailIdentifier` is the unqualified ARN for the DRAFT version and
+  # `<arn>:<version>` for a published version.
   guardrail_identifier = local.require_guardrail ? (
-    var.consumer_policy_guardrail.version != null ? "${var.consumer_policy_guardrail.arn}:${var.consumer_policy_guardrail.version}" : var.consumer_policy_guardrail.arn
+    contains([null, "DRAFT"], var.consumer_policy_guardrail.version) ? var.consumer_policy_guardrail.arn : "${var.consumer_policy_guardrail.arn}:${var.consumer_policy_guardrail.version}"
   ) : null
   guardrail_kms_key = local.require_guardrail && var.consumer_policy_guardrail.kms_key_arn != null
+
+  # Cross-Region guardrails also need ApplyGuardrail on the guardrail profile in every
+  # destination Region, so the Region in the profile ARN becomes `*`.
+  guardrail_profile_arns = local.require_guardrail ? (
+    var.consumer_policy_guardrail.profile_arn != null ? [
+      replace(var.consumer_policy_guardrail.profile_arn, "/^(arn:[^:]+:bedrock:)[^:]*(:.*)$/", "$1*$2")
+    ] : []
+  ) : []
 
   guardrail_conditions = local.require_guardrail ? [
     {
@@ -122,14 +132,39 @@ data "aws_iam_policy_document" "consumer" {
     }
   }
 
+  # The Deny statements only apply through this profile, so they do not block other
+  # profiles (with other guardrails) that route to the same foundation models.
   dynamic "statement" {
     for_each = local.require_guardrail ? [local.guardrail_identifier] : []
 
     content {
-      sid       = "DenyInvocationWithoutGuardrail"
+      sid       = "DenyProfileWithoutGuardrail"
       effect    = "Deny"
       actions   = var.consumer_policy_actions
-      resources = concat([local.profile_arn], local.model_arns)
+      resources = [local.profile_arn]
+
+      condition {
+        test     = "StringNotEquals"
+        variable = "bedrock:GuardrailIdentifier"
+        values   = [statement.value]
+      }
+    }
+  }
+
+  dynamic "statement" {
+    for_each = local.require_guardrail ? [local.guardrail_identifier] : []
+
+    content {
+      sid       = "DenyModelsWithoutGuardrail"
+      effect    = "Deny"
+      actions   = var.consumer_policy_actions
+      resources = local.model_arns
+
+      condition {
+        test     = "StringEquals"
+        variable = "bedrock:InferenceProfileArn"
+        values   = [local.profile_arn]
+      }
 
       condition {
         test     = "StringNotEquals"
@@ -145,7 +180,7 @@ data "aws_iam_policy_document" "consumer" {
     content {
       sid       = "ApplyGuardrail"
       actions   = ["bedrock:ApplyGuardrail"]
-      resources = [statement.value]
+      resources = concat([statement.value], local.guardrail_profile_arns)
     }
   }
 

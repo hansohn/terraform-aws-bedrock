@@ -214,6 +214,7 @@ module "inference_profile" {
   consumer_policy_guardrail = {
     arn         = module.guardrail.guardrail_arn
     version     = module.guardrail.version
+    profile_arn = module.guardrail.guardrail_profile_arn
     kms_key_arn = module.kms.key_arn
   }
 

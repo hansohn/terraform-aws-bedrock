@@ -127,29 +127,62 @@ run "consumer_policy_with_guardrail" {
 
   variables {
     consumer_policy_guardrail = {
-      arn     = "arn:aws:bedrock:us-east-1:123456789012:guardrail/gr1"
-      version = "3"
+      arn         = "arn:aws:bedrock:us-east-1:123456789012:guardrail/gr1"
+      version     = "3"
+      profile_arn = "arn:aws:bedrock:us-east-1:123456789012:guardrail-profile/us.guardrail.v1:0"
     }
   }
 
   assert {
-    condition     = length(data.aws_iam_policy_document.consumer[0].statement) == 4
-    error_message = "A guardrail should add a deny statement and an ApplyGuardrail statement."
+    condition     = [for st in data.aws_iam_policy_document.consumer[0].statement : st.sid] == ["InvokeInferenceProfile", "InvokeFoundationModelsThroughProfile", "DenyProfileWithoutGuardrail", "DenyModelsWithoutGuardrail", "ApplyGuardrail"]
+    error_message = "A guardrail should add two deny statements and an ApplyGuardrail statement."
   }
 
   assert {
-    condition     = data.aws_iam_policy_document.consumer[0].statement[2].effect == "Deny" && one(data.aws_iam_policy_document.consumer[0].statement[2].condition).test == "StringNotEquals"
-    error_message = "Requests without the guardrail should be denied."
+    condition     = data.aws_iam_policy_document.consumer[0].statement[2].effect == "Deny" && data.aws_iam_policy_document.consumer[0].statement[2].resources == toset(["arn:aws:bedrock:us-east-1:123456789012:application-inference-profile/abc123"])
+    error_message = "The profile deny should only cover this profile."
   }
 
   assert {
-    condition     = one(data.aws_iam_policy_document.consumer[0].statement[2].condition).values == tolist(["arn:aws:bedrock:us-east-1:123456789012:guardrail/gr1:3"])
+    condition     = one(data.aws_iam_policy_document.consumer[0].statement[2].condition).test == "StringNotEquals" && one(data.aws_iam_policy_document.consumer[0].statement[2].condition).values == tolist(["arn:aws:bedrock:us-east-1:123456789012:guardrail/gr1:3"])
     error_message = "The guardrail identifier should be qualified with the version."
   }
 
   assert {
-    condition     = data.aws_iam_policy_document.consumer[0].statement[3].resources == toset(["arn:aws:bedrock:us-east-1:123456789012:guardrail/gr1"])
-    error_message = "ApplyGuardrail should be granted on the unqualified guardrail ARN."
+    condition = data.aws_iam_policy_document.consumer[0].statement[3].effect == "Deny" && length([
+      for c in data.aws_iam_policy_document.consumer[0].statement[3].condition : c
+      if c.test == "StringEquals" && c.variable == "bedrock:InferenceProfileArn" && c.values == tolist(["arn:aws:bedrock:us-east-1:123456789012:application-inference-profile/abc123"])
+    ]) == 1
+    error_message = "The model deny should only apply through this profile, so other profiles for the same model are not blocked."
+  }
+
+  assert {
+    condition = data.aws_iam_policy_document.consumer[0].statement[4].resources == toset([
+      "arn:aws:bedrock:us-east-1:123456789012:guardrail/gr1",
+      "arn:aws:bedrock:*:123456789012:guardrail-profile/us.guardrail.v1:0",
+    ])
+    error_message = "ApplyGuardrail should cover the unqualified guardrail ARN and the guardrail profile in every Region."
+  }
+}
+
+run "consumer_policy_with_draft_guardrail" {
+  command = apply
+
+  variables {
+    consumer_policy_guardrail = {
+      arn     = "arn:aws:bedrock:us-east-1:123456789012:guardrail/gr1"
+      version = "DRAFT"
+    }
+  }
+
+  assert {
+    condition     = one(data.aws_iam_policy_document.consumer[0].statement[2].condition).values == tolist(["arn:aws:bedrock:us-east-1:123456789012:guardrail/gr1"])
+    error_message = "For DRAFT, the guardrail identifier should be the unqualified ARN."
+  }
+
+  assert {
+    condition     = data.aws_iam_policy_document.consumer[0].statement[4].resources == toset(["arn:aws:bedrock:us-east-1:123456789012:guardrail/gr1"])
+    error_message = "Without a profile ARN, ApplyGuardrail should only cover the guardrail."
   }
 }
 
@@ -169,7 +202,7 @@ run "consumer_policy_with_encrypted_guardrail" {
   }
 
   assert {
-    condition     = data.aws_iam_policy_document.consumer[0].statement[4].sid == "DecryptGuardrail" && data.aws_iam_policy_document.consumer[0].statement[4].resources == toset(["arn:aws:kms:us-east-1:123456789012:key/k1"])
+    condition     = data.aws_iam_policy_document.consumer[0].statement[5].sid == "DecryptGuardrail" && data.aws_iam_policy_document.consumer[0].statement[5].resources == toset(["arn:aws:kms:us-east-1:123456789012:key/k1"])
     error_message = "Callers should be able to decrypt a guardrail encrypted with a customer managed key."
   }
 }
