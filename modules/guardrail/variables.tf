@@ -98,7 +98,7 @@ variable "contextual_grounding_policy_config" {
 }
 
 variable "cross_region_config" {
-  description = "Cross-Region inference for the guardrail, which the `STANDARD` tier requires. `guardrail_profile_identifier` takes a guardrail profile ARN or ID (for example `us.guardrail.v1:0`); an ID is expanded to an ARN in the guardrail's Region"
+  description = "Cross-Region inference for the guardrail, which the `STANDARD` tier requires. `guardrail_profile_identifier` takes a guardrail profile ARN or ID (for example `us.guardrail.v1:0`); an ID is expanded to an ARN in the guardrail's Region. The value must be known at plan time"
   type = object({
     guardrail_profile_identifier = string
   })
@@ -282,5 +282,6 @@ variable "enforced_configuration" {
       system   = optional(string)
     }))
   })
-  default = {}
+  default  = {}
+  nullable = false
 }
