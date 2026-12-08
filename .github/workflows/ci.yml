@@ -129,6 +129,8 @@ jobs:
           terraform validate
 
       - name: Lint
+        # Generated wrappers declare the provider without using it directly.
+        if: ${{ !startsWith(matrix.directory, './wrappers') }}
         run: |
           tflint --init
           tflint --chdir="${DIRECTORY}" --config="${GITHUB_WORKSPACE}/.tflint.hcl"

@@ -122,7 +122,7 @@ Available targets:
   lint/terraform                      Check Terraform formatting and run tflint
   lint/yaml                           Lint YAML files
   test                                Validate every submodule and run its terraform tests
-  validate/examples                   Validate every example (downloads registry modules)
+  validate/examples                   Validate every example and run its mocked tests (downloads registry modules)
 ```
 
 The optional [pre-commit](https://pre-commit.com/) config runs the same hooks as
