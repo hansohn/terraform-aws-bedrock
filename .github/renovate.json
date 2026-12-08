@@ -1,0 +1,35 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": [
+    "config:recommended",
+    ":preserveSemverRanges",
+    ":semanticCommits",
+    "helpers:pinGitHubActionDigests",
+    "schedule:weekly"
+  ],
+  "description": "Renovate manages Terraform provider constraints, the tflint plugin, GitHub Actions and the pinned tool versions declared in workflow env blocks.",
+  "enabledManagers": [
+    "terraform",
+    "tflint-plugin",
+    "github-actions",
+    "custom.regex"
+  ],
+  "terraform": {
+    "ignorePaths": [
+      "**/context.tf",
+      "examples/**"
+    ]
+  },
+  "customManagers": [
+    {
+      "customType": "regex",
+      "description": "Bump pinned tool versions declared in workflow env blocks",
+      "managerFilePatterns": [
+        "/(^|/)\\.github/workflows/[^/]+\\.ya?ml$/"
+      ],
+      "matchStrings": [
+        "# renovate: datasource=(?<datasource>\\S+) depName=(?<depName>\\S+)(?: extractVersion=(?<extractVersion>\\S+))?\\s+\\w+_VERSION: '(?<currentValue>[^']+)'"
+      ]
+    }
+  ]
+}

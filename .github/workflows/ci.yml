@@ -1,0 +1,190 @@
+---
+name: ci
+
+# yamllint disable-line rule:truthy
+on:
+  push:
+    branches:
+      - main
+    tags:
+      - 'v?[0-9]+.[0-9]+.[0-9]+'
+  pull_request:
+  schedule:
+    - cron: '0 7 * * 1,3,5'
+  workflow_dispatch:
+
+# Cancel superseded runs for the same ref. Tag runs are never cancelled.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref_type == 'branch' }}
+
+permissions:
+  contents: read
+
+env:
+  # renovate: datasource=pypi depName=yamllint
+  YAMLLINT_VERSION: '1.38.0'
+  # renovate: datasource=github-releases depName=rhysd/actionlint extractVersion=^v(?<version>.*)$
+  ACTIONLINT_VERSION: '1.7.12'
+  # renovate: datasource=pypi depName=zizmor
+  ZIZMOR_VERSION: '1.31.1'
+  # Oldest Terraform release the module claims to support (versions.tf).
+  TERRAFORM_MIN_VERSION: '1.9.0'
+
+jobs:
+  lint:
+    name: Lint
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install linters
+        run: |
+          # The runner image ships its own yamllint, so install the pinned
+          # version into a separate pipx home and put it first on PATH.
+          bin_dir="${RUNNER_TEMP}/bin"
+          PIPX_HOME="${RUNNER_TEMP}/pipx" PIPX_BIN_DIR="${bin_dir}" \
+            pipx install "yamllint==${YAMLLINT_VERSION}"
+          PIPX_HOME="${RUNNER_TEMP}/pipx" PIPX_BIN_DIR="${bin_dir}" \
+            pipx install "zizmor==${ZIZMOR_VERSION}"
+          script_url="https://raw.githubusercontent.com/rhysd/actionlint/v${ACTIONLINT_VERSION}/scripts/download-actionlint.bash"
+          bash <(curl -fsSL "${script_url}") "${ACTIONLINT_VERSION}" "${bin_dir}"
+          echo "${bin_dir}" >> "$GITHUB_PATH"
+
+      - name: Lint YAML and workflows
+        run: |
+          make lint/yaml lint/actions
+        env:
+          # zizmor runs its online audits (known-vulnerable-actions,
+          # impostor-commit) only when a token is set.
+          GH_TOKEN: ${{ github.token }}
+
+  security:
+    name: Security
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Scan Terraform
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25  # v0.36.0
+        with:
+          scan-type: config
+          scan-ref: '.'
+          severity: 'HIGH,CRITICAL'
+          exit-code: '1'
+
+  locate:
+    name: Locate
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      directories: ${{ steps.matrix.outputs.directories }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Build Matrix
+        id: matrix
+        run: |
+          # Every directory with a versions.tf: the module root and examples.
+          dirs=$(find . -name versions.tf -not -path '*/.terraform/*' -exec dirname {} \; \
+            | sort | jq -R . | jq -sc .)
+          echo "directories=${dirs}" >> "$GITHUB_OUTPUT"
+
+  validate:
+    name: Validate (${{ matrix.directory }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    container:
+      image: hansohn/terraform-aws:1.17.2
+    needs: [locate]
+    strategy:
+      fail-fast: false
+      matrix:
+        directory: ${{ fromJson(needs.locate.outputs.directories) }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Terraform Format
+        working-directory: ${{ matrix.directory }}
+        run: terraform fmt -check
+
+      - name: Validate
+        working-directory: ${{ matrix.directory }}
+        run: |
+          terraform init -backend=false
+          terraform validate
+
+      - name: Lint
+        run: |
+          tflint --init
+          tflint --chdir="${DIRECTORY}" --config="${GITHUB_WORKSPACE}/.tflint.hcl"
+        env:
+          DIRECTORY: ${{ matrix.directory }}
+
+      - name: Test
+        if: ${{ !startsWith(matrix.directory, './examples/') }}
+        working-directory: ${{ matrix.directory }}
+        run: terraform test
+
+      - name: Terraform Docs
+        if: ${{ !startsWith(matrix.directory, './examples/') }}
+        run: |
+          terraform-docs \
+            --output-check \
+            --output-file README.md \
+            --output-mode inject \
+            markdown table \
+            "${DIRECTORY}"
+        env:
+          DIRECTORY: ${{ matrix.directory }}
+
+  compat:
+    name: Minimum Terraform
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Terraform
+        uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e  # v4.0.1
+        with:
+          terraform_version: ${{ env.TERRAFORM_MIN_VERSION }}
+          terraform_wrapper: false
+
+      - name: Validate and test
+        run: make test
+
+  slack:
+    name: Slack
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    needs: [lint, security, validate, compat]
+    if: ${{ always() && github.event_name != 'pull_request' }}
+    permissions:
+      actions: read
+    steps:
+      - name: Slack Notification
+        uses: Gamesight/slack-workflow-status@2e709ce51fd47f02b7221db8547e6e6f49f81f1d  # v2.0.0
+        with:
+          repo_token: ${{ secrets.GITHUB_TOKEN }}
+          slack_webhook_url: ${{ secrets.SLACK_WEBHOOK }}
+          channel: ${{ secrets.SLACK_CHANNEL_ID }}
+          name: ${{ secrets.SLACK_USERNAME }}
+          icon_url: "https://cdn-icons-png.flaticon.com/512/25/25231.png"
