@@ -100,8 +100,12 @@ See [examples/secure-baseline](examples/secure-baseline) for the full compositio
 
 ## Examples
 
+- [Guardrail](examples/guardrail) - Every policy type, the `STANDARD` tier, sharing, account-wide enforcement and a `DRAFT`-only guardrail
+- [Invocation logging](examples/invocation-logging) - S3 and CloudWatch Logs delivery, with the bucket policy attached by the module
+- [Inference profile](examples/inference-profile) - Cross-Region and single-Region profiles, with and without a guardrail requirement
+- [Model access](examples/model-access) - Marketplace agreements and the Anthropic first-time-use form, off by default
 - [Simple](examples/simple) - Minimal R&D setup: a guardrail, CloudWatch invocation logging and an inference profile
-- [Secure baseline](examples/secure-baseline) - Account baseline: KMS, encrypted S3 and CloudWatch logging, an enforced guardrail, VPC endpoints and a guarded inference profile
+- [Secure baseline](examples/secure-baseline) - Account baseline: KMS, encrypted S3 and CloudWatch logging, a `STANDARD` tier guardrail (account-wide enforcement optional), VPC endpoints and a guarded inference profile
 
 ## Development
 
