@@ -44,10 +44,15 @@ DOCKER_ARGS += --volume $(SSH_AUTH_SOCK_MAGIC_PATH):$(SSH_AUTH_SOCK_MAGIC_PATH)
 endif
 
 
+# Check if Docker daemon is running
+docker/check:
+	@docker info > /dev/null 2>&1 || (echo "[ERROR] Docker daemon is not running." && exit 1)
+.PHONY: docker/check
+
 ## Open a Docker shell with all tools preinstalled
 dev: ENTRYPOINT ?= bash
 
-dev:
+dev: docker/check
 	docker run \
 		$(DOCKER_ARGS) \
 		$(DOCKER_IMAGE):$(DOCKER_TAG) \
