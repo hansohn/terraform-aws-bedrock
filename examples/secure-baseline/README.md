@@ -1,4 +1,4 @@
-# Enterprise
+# Secure Baseline
 
 An account baseline for production Amazon Bedrock use:
 

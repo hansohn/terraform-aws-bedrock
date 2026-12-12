@@ -48,7 +48,7 @@ module "invocation_logging" {
 }
 ```
 
-See [examples/enterprise](../../examples/enterprise) for the bucket configuration.
+See [examples/secure-baseline](../../examples/secure-baseline) for the bucket configuration.
 
 ## Notes
 

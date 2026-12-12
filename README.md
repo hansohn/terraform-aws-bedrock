@@ -96,12 +96,12 @@ module "inference_profile" {
 }
 ```
 
-See [examples/enterprise](examples/enterprise) for the full composition.
+See [examples/secure-baseline](examples/secure-baseline) for the full composition.
 
 ## Examples
 
-- [Sandbox](examples/sandbox) - Minimal R&D setup: a guardrail, CloudWatch invocation logging and an inference profile
-- [Enterprise](examples/enterprise) - Account baseline: KMS, encrypted S3 and CloudWatch logging, an enforced guardrail, VPC endpoints and a guarded inference profile
+- [Simple](examples/simple) - Minimal R&D setup: a guardrail, CloudWatch invocation logging and an inference profile
+- [Secure baseline](examples/secure-baseline) - Account baseline: KMS, encrypted S3 and CloudWatch logging, an enforced guardrail, VPC endpoints and a guarded inference profile
 
 ## Development
 

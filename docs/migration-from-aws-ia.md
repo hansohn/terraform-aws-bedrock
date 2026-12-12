@@ -15,7 +15,7 @@ and splits the single root module into focused submodules.
 | `time_sleep` waits for IAM propagation | Ordering through resource dependencies |
 | OpenSearch Serverless created through the `opensearch` provider | Knowledge bases default to the Bedrock-managed vector store (v0.2) |
 | Kendra index provisioning (`create_kendra_config`) | Not supported. Amazon Kendra closed to new customers on 2026-07-30; use a managed knowledge base |
-| No invocation logging, VPC endpoint or KMS guidance | `invocation-logging` submodule; `examples/enterprise` composes terraform-aws-modules `kms`, `s3-bucket` and `vpc-endpoints` |
+| No invocation logging, VPC endpoint or KMS guidance | `invocation-logging` submodule; `examples/secure-baseline` composes terraform-aws-modules `kms`, `s3-bucket` and `vpc-endpoints` |
 
 ## Input Mapping
 

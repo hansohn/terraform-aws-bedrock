@@ -58,21 +58,21 @@ variables {
   inference_profile_id = "us.example-v1:0"
 }
 
-run "sandbox" {
+run "simple" {
   command = apply
 
   assert {
     condition     = module.guardrail.version == "DRAFT"
-    error_message = "The sandbox guardrail should stay on DRAFT."
+    error_message = "The guardrail should stay on DRAFT."
   }
 
   assert {
-    condition     = module.invocation_logging.cloudwatch_log_group_name == "/aws/bedrock/sandbox/model-invocations"
-    error_message = "Invocation logs should go to the sandbox log group."
+    condition     = module.invocation_logging.cloudwatch_log_group_name == "/aws/bedrock/bedrock-simple/model-invocations"
+    error_message = "Invocation logs should go to the example log group."
   }
 
   assert {
     condition     = module.inference_profile.consumer_policy_arn == null
-    error_message = "The sandbox should not create IAM policies."
+    error_message = "The simple example should not create IAM policies."
   }
 }

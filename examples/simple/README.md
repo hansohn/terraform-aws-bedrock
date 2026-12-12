@@ -1,4 +1,4 @@
-# Sandbox
+# Simple
 
 A low-cost baseline for experimenting with Amazon Bedrock in a development account:
 
@@ -6,7 +6,7 @@ A low-cost baseline for experimenting with Amazon Bedrock in a development accou
 - Model invocation logging to CloudWatch Logs, kept for 7 days.
 - An application inference profile for tracking your usage.
 
-There is no KMS key, S3 bucket or VPC endpoint. See [enterprise](../enterprise) for those.
+There is no KMS key, S3 bucket or VPC endpoint. See [secure-baseline](../secure-baseline) for those.
 
 > [!NOTE]
 > Invocation logging is configured once per account and Region. Applying this example

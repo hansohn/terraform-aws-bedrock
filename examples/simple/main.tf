@@ -3,7 +3,7 @@ provider "aws" {
 }
 
 locals {
-  name = "sandbox"
+  name = "bedrock-simple"
 
   tags = {
     Example    = local.name
@@ -64,7 +64,7 @@ module "inference_profile" {
   source = "../../modules/inference-profile"
 
   name        = local.name
-  description = "Sandbox access to ${var.inference_profile_id}"
+  description = "Access to ${var.inference_profile_id}"
   copy_from   = var.inference_profile_id
 
   tags = local.tags
