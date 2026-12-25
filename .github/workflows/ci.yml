@@ -136,6 +136,8 @@ jobs:
           tflint --chdir="${DIRECTORY}" --config="${GITHUB_WORKSPACE}/.tflint.hcl"
         env:
           DIRECTORY: ${{ matrix.directory }}
+          # tflint downloads its plugin from the GitHub API, which limits anonymous requests.
+          GITHUB_TOKEN: ${{ github.token }}
 
       - name: Test
         if: ${{ !startsWith(matrix.directory, './wrappers') }}
