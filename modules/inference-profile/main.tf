@@ -67,7 +67,7 @@ locals {
   # `bedrock:GuardrailIdentifier` is the unqualified ARN for the DRAFT version and
   # `<arn>:<version>` for a published version.
   guardrail_identifier = local.require_guardrail ? (
-    contains([null, "DRAFT"], var.consumer_policy_guardrail.version) ? var.consumer_policy_guardrail.arn : "${var.consumer_policy_guardrail.arn}:${var.consumer_policy_guardrail.version}"
+    coalesce(var.consumer_policy_guardrail.version, "DRAFT") == "DRAFT" ? var.consumer_policy_guardrail.arn : "${var.consumer_policy_guardrail.arn}:${var.consumer_policy_guardrail.version}"
   ) : null
   # A conditional, because Terraform before 1.12 evaluates both sides of `&&`.
   guardrail_kms_key = local.require_guardrail ? var.consumer_policy_guardrail.kms_key_arn != null : false
