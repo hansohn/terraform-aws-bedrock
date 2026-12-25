@@ -246,3 +246,39 @@ run "resource_policy_defaults_to_guardrail_arn" {
     error_message = "The resource policy should attach to the guardrail."
   }
 }
+
+run "resource_policy_requires_statements" {
+  command = plan
+
+  override_data {
+    target = data.aws_iam_policy_document.resource_policy
+    values = {
+      json = "{\"Version\":\"2012-10-17\"}"
+    }
+  }
+
+  variables {
+    create_resource_policy = true
+  }
+
+  expect_failures = [aws_bedrock_guardrail_resource_policy.this]
+}
+
+run "enforced_configuration_null_uses_default" {
+  command = apply
+
+  variables {
+    create_enforced_configuration = true
+    enforced_configuration        = null
+  }
+
+  assert {
+    condition     = length(aws_bedrock_enforced_guardrail_configuration.this) == 1
+    error_message = "A null enforced_configuration should fall back to its default and still enforce."
+  }
+
+  assert {
+    condition     = length(aws_bedrock_enforced_guardrail_configuration.this[0].model_enforcement) == 0
+    error_message = "The default should leave model_enforcement to the provider, which enforces on every model."
+  }
+}

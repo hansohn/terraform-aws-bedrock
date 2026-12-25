@@ -237,3 +237,27 @@ run "copy_from_is_required" {
 
   expect_failures = [var.copy_from]
 }
+
+run "global_profile_model_arn" {
+  command = apply
+
+  # A global profile lists a foundation model ARN with no Region.
+  override_resource {
+    target = aws_bedrock_inference_profile.this[0]
+    values = {
+      arn = "arn:aws:bedrock:us-east-1:123456789012:application-inference-profile/abc123"
+      models = [
+        { model_arn = "arn:aws:bedrock:::foundation-model/anthropic.example-v1:0" },
+      ]
+    }
+  }
+
+  variables {
+    create_consumer_policy = true
+  }
+
+  assert {
+    condition     = data.aws_iam_policy_document.consumer[0].statement[1].resources == toset(["arn:aws:bedrock:*::foundation-model/anthropic.example-v1:0"])
+    error_message = "A Region-less model ARN should be granted with a wildcard Region."
+  }
+}

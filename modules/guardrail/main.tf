@@ -188,6 +188,26 @@ resource "aws_bedrock_guardrail" "this" {
 # Guardrail Version
 ################################################################################
 
+resource "terraform_data" "draft" {
+  count = var.create && var.create_version ? 1 : 0
+
+  # Hash of every input that changes the guardrail's DRAFT. Tags are left out on
+  # purpose, so a tag-only change does not publish a version and delete an old one.
+  input = sha256(jsonencode({
+    name                                = var.name
+    description                         = var.description
+    blocked_input_messaging             = var.blocked_input_messaging
+    blocked_outputs_messaging           = var.blocked_outputs_messaging
+    kms_key_arn                         = var.kms_key_arn
+    content_policy_config               = var.content_policy_config
+    contextual_grounding_policy_config  = var.contextual_grounding_policy_config
+    cross_region_config                 = var.cross_region_config
+    sensitive_information_policy_config = var.sensitive_information_policy_config
+    topic_policy_config                 = var.topic_policy_config
+    word_policy_config                  = var.word_policy_config
+  }))
+}
+
 resource "aws_bedrock_guardrail_version" "this" {
   count = var.create && var.create_version ? 1 : 0
 
@@ -201,7 +221,7 @@ resource "aws_bedrock_guardrail_version" "this" {
     # Publish a new version whenever the guardrail's DRAFT changes. Creating the new
     # version first keeps the enforced configuration pointing at a live version.
     create_before_destroy = true
-    replace_triggered_by  = [aws_bedrock_guardrail.this[0]]
+    replace_triggered_by  = [terraform_data.draft[0]]
   }
 }
 
@@ -264,6 +284,13 @@ resource "aws_bedrock_guardrail_resource_policy" "this" {
 
   resource_arn = aws_bedrock_guardrail.this[0].guardrail_arn
   policy       = data.aws_iam_policy_document.resource_policy[0].json
+
+  lifecycle {
+    precondition {
+      condition     = contains(keys(jsondecode(data.aws_iam_policy_document.resource_policy[0].json)), "Statement")
+      error_message = "`create_resource_policy` requires at least one statement. Set `resource_policy_statements`, `source_resource_policy_documents` or `override_resource_policy_documents`."
+    }
+  }
 }
 
 ################################################################################
