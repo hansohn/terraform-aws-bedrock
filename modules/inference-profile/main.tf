@@ -69,7 +69,8 @@ locals {
   guardrail_identifier = local.require_guardrail ? (
     contains([null, "DRAFT"], var.consumer_policy_guardrail.version) ? var.consumer_policy_guardrail.arn : "${var.consumer_policy_guardrail.arn}:${var.consumer_policy_guardrail.version}"
   ) : null
-  guardrail_kms_key = local.require_guardrail && var.consumer_policy_guardrail.kms_key_arn != null
+  # A conditional, because Terraform before 1.12 evaluates both sides of `&&`.
+  guardrail_kms_key = local.require_guardrail ? var.consumer_policy_guardrail.kms_key_arn != null : false
 
   # Cross-Region guardrails also need ApplyGuardrail on the guardrail profile in every
   # destination Region, so the Region in the profile ARN becomes `*`.
