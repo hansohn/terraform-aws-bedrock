@@ -1,6 +1,10 @@
 ---
 extends: default
 
+# Modules downloaded by `terraform init` are not ours to lint.
+ignore: |
+  .terraform/
+
 rules:
   line-length:
     max: 120

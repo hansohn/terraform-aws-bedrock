@@ -1,16 +1,16 @@
 <div align="center">
-  <h1>terraform-aws-module-template</h1>
-  <p>Template repository for Terraform AWS modules, with CI, linting, tests and generated docs.</p>
+  <h1>terraform-aws-bedrock</h1>
+  <p>Terraform modules for Amazon Bedrock, built on the <code>hashicorp/aws</code> provider alone.</p>
   <p>
     <!-- CI -->
-    <a href="https://github.com/hansohn/terraform-aws-module-template/actions/workflows/ci.yml"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/hansohn/terraform-aws-module-template/ci.yml?branch=main&label=CI&style=for-the-badge"></a>
+    <a href="https://github.com/hansohn/terraform-aws-bedrock/actions/workflows/ci.yml"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/hansohn/terraform-aws-bedrock/ci.yml?branch=main&label=CI&style=for-the-badge"></a>
     <!-- Tag -->
-    <a href="https://github.com/hansohn/terraform-aws-module-template/tags"><img alt="Tag" src="https://img.shields.io/github/v/tag/hansohn/terraform-aws-module-template?sort=semver&style=for-the-badge"></a>
+    <a href="https://github.com/hansohn/terraform-aws-bedrock/tags"><img alt="Tag" src="https://img.shields.io/github/v/tag/hansohn/terraform-aws-bedrock?sort=semver&style=for-the-badge"></a>
     <!-- License -->
-    <a href="LICENSE"><img alt="License" src="https://img.shields.io/github/license/hansohn/terraform-aws-module-template?style=for-the-badge"></a>
+    <a href="LICENSE"><img alt="License" src="https://img.shields.io/github/license/hansohn/terraform-aws-bedrock?style=for-the-badge"></a>
   </p>
   <p>
-    <a href="#quick-start">Quick Start</a> •
+    <a href="#modules">Modules</a> •
     <a href="#usage">Usage</a> •
     <a href="#examples">Examples</a> •
     <a href="#development">Development</a> •
@@ -20,75 +20,103 @@
 
 ## Overview
 
-A starting point for new Terraform AWS modules. It ships a typed and validated
-module skeleton, an example, native `terraform test` tests, tflint and
-terraform-docs config, and CI that checks the module against the oldest and
-newest supported Terraform versions.
+A set of independent submodules, one per Bedrock capability. Use one on its own for an
+R&D sandbox, or compose several into an account baseline. There is no root module: like
+[`terraform-aws-modules/iam`](https://github.com/terraform-aws-modules/terraform-aws-iam),
+each capability lives in `modules/<name>` and is called directly.
+
+The modules follow the [terraform-aws-modules](https://github.com/terraform-aws-modules)
+interface conventions (`create`, `region`, `tags`, `create_*` toggles, provider argument
+names), so they read like the rest of that ecosystem.
 
 ## Highlights
 
-- **Tested** // Native `terraform test` with a mocked AWS provider, so no credentials are needed
-- **Linted** // `terraform fmt`, tflint (terraform and aws rulesets), trivy, yamllint, actionlint and zizmor
-- **Generated docs** // terraform-docs injects inputs, outputs and requirements into this README, and CI fails if they are stale
-- **Version coverage** // CI validates on the pinned tooling image and on the minimum Terraform version
-- **Renovate** // Keeps providers, the tflint plugin, actions and tool pins current
+- **aws provider only** // No `awscc`, `opensearch` or `time` providers, and no provider configured inside a module
+- **Current Bedrock only** // No Kendra, legacy model defaults or deprecated resources. See [Migrating from aws-ia/terraform-aws-bedrock](docs/migration-from-aws-ia.md)
+- **No hard-coded models** // Model and inference profile ARNs are inputs or data source lookups
+- **Least privilege** // Service roles trust Bedrock only for your account and Region (`aws:SourceAccount`, `aws:SourceArn`), and the inference profile module emits a scoped consumer policy
+- **Bring your own** // KMS keys, S3 buckets and IAM roles can be passed in rather than created
+- **Tested** // Native `terraform test` per submodule with a mocked AWS provider, plus validated examples
 
-## Prerequisites
+## Modules
 
-- Make
-- Git
-- Either [Docker](https://docs.docker.com/get-docker/), for `make dev`, or these tools installed locally:
-  - [Terraform](https://developer.hashicorp.com/terraform) `>= 1.9`
-  - [tflint](https://github.com/terraform-linters/tflint)
-  - [terraform-docs](https://terraform-docs.io/)
-  - [yamllint](https://yamllint.readthedocs.io/)
-  - [actionlint](https://github.com/rhysd/actionlint)
-  - [zizmor](https://docs.zizmor.sh/)
-  - [trivy](https://trivy.dev/) (optional)
+| Module | Purpose |
+| ------ | ------- |
+| [guardrail](modules/guardrail) | Guardrail with content, topic, word, sensitive-information and contextual grounding policies; versions; resource policy; optional account-level enforcement |
+| [invocation-logging](modules/invocation-logging) | Account model invocation logging to S3 and/or CloudWatch Logs, with the delivery role and the bucket policy to attach |
+| [inference-profile](modules/inference-profile) | Application inference profile for cost allocation, plus a least-privilege IAM policy for callers |
+| [model-access](modules/model-access) | Marketplace model agreements and the Anthropic first-time-use form. **Accepts legal terms on your account** |
 
-## Quick Start
-
-<!-- template-only:start -->
-Create a new module repository from this template:
-
-```bash
-gh repo create terraform-aws-<name> --template hansohn/terraform-aws-module-template --public --clone
-cd terraform-aws-<name>
-```
-
-Then update these files for the new module:
-
-- `README.md`: name, description, Highlights, and the Usage `source`
-- `variables.tf`, `main.tf`, `outputs.tf`: the module's inputs, resources and outputs
-- `tests/`: `terraform test` cases for the new resources
-- `examples/complete/`: a working example that calls the module
-- `.github/CODEOWNERS`: code owners for the new repository
-<!-- template-only:end -->
+Knowledge Bases (v0.2) and AgentCore (v0.3) are planned. Classic Agents, Prompt
+Management and Flows will follow.
 
 ## Usage
 
-```hcl
-module "example" {
-  source = "hansohn/module-template/aws"
+Each module is consumed by its subdirectory path:
 
-  name = "example"
+```hcl
+module "guardrail" {
+  source = "hansohn/bedrock/aws//modules/guardrail"
+
+  name                      = "default"
+  blocked_input_messaging   = "Sorry, I can't help with that request."
+  blocked_outputs_messaging = "Sorry, I can't provide that response."
+
+  content_policy_config = {
+    filters_config = [
+      { type = "HATE", input_strength = "HIGH", output_strength = "HIGH" },
+      { type = "PROMPT_ATTACK", input_strength = "HIGH", output_strength = "NONE" },
+    ]
+  }
+
+  tags = {
+    Environment = "dev"
+    Terraform   = "true"
+  }
 }
 ```
 
+Modules connect through outputs. A typical baseline wires a KMS key into logging and the
+guardrail, then hands the guardrail to the inference profile's consumer policy so every
+caller must apply it:
+
+```hcl
+module "inference_profile" {
+  source = "hansohn/bedrock/aws//modules/inference-profile"
+
+  name      = "team-a-claude"
+  copy_from = data.aws_bedrock_inference_profile.claude.inference_profile_arn
+
+  create_consumer_policy = true
+  consumer_policy_guardrail = {
+    arn         = module.guardrail.guardrail_arn
+    version     = module.guardrail.version
+    profile_arn = module.guardrail.guardrail_profile_arn
+  }
+}
+```
+
+See [examples/secure-baseline](examples/secure-baseline) for the full composition.
+
 ## Examples
 
-- [Complete](examples/complete) - Complete Example
+- [Guardrail](examples/guardrail) - Every policy type, the `STANDARD` tier, sharing, account-wide enforcement and a `DRAFT`-only guardrail
+- [Invocation logging](examples/invocation-logging) - S3 and CloudWatch Logs delivery, with the bucket policy attached by the module
+- [Inference profile](examples/inference-profile) - Cross-Region and single-Region profiles, with and without a guardrail requirement
+- [Model access](examples/model-access) - Marketplace agreements and the Anthropic first-time-use form, off by default
+- [Simple](examples/simple) - Minimal R&D setup: a guardrail, CloudWatch invocation logging and an inference profile
+- [Secure baseline](examples/secure-baseline) - Account baseline: KMS, encrypted S3 and CloudWatch logging, a `STANDARD` tier guardrail (account-wide enforcement optional), VPC endpoints and a guarded inference profile
 
 ## Development
 
 ```bash
 Available targets:
 
-  all                                 Run all linters, the docs check and tests
+  all                                 Run all linters, the docs check, tests and example validation
   clean                               Clean everything
   dev                                 Open a Docker shell with all tools preinstalled
-  docs                                Generate the terraform-docs section of the README
-  docs/check                          Check that the README terraform-docs section is current
+  docs                                Generate the terraform-docs section of every submodule README
+  docs/check                          Check that every submodule README terraform-docs section is current
   help                                Help screen
   help/all                            Display help for all targets
   help/short                          This help short screen
@@ -97,11 +125,16 @@ Available targets:
   lint/security                       Scan Terraform for misconfigurations
   lint/terraform                      Check Terraform formatting and run tflint
   lint/yaml                           Lint YAML files
-  test                                Validate the module and run terraform test
+  test                                Validate every submodule and run its terraform tests
+  validate/examples                   Validate every example and run its mocked tests (downloads registry modules)
 ```
 
-> [!TIP]
-> Add a `## Help text` comment above a target to list it in `make help`.
+The optional [pre-commit](https://pre-commit.com/) config runs the same hooks as
+terraform-aws-modules, and regenerates `wrappers/`.
+
+> [!NOTE]
+> Mocked tests cannot catch errors that only the Bedrock API reports. Before a release,
+> run `terraform plan` for each example against a real account.
 
 ## Security
 
@@ -110,43 +143,14 @@ Do not open a public issue.
 
 ## Contributing
 
-Contributions are welcome. See the [Contributing Guide](https://github.com/hansohn/.github/blob/HEAD/CONTRIBUTING.md)
+Contributions are welcome. See the [Contributing Guide](.github/CONTRIBUTING.md)
 for the full workflow. Use Conventional Commit PR titles, which CI checks.
 
-- Report bugs via [Bug Reports](https://github.com/hansohn/terraform-aws-module-template/issues/new?template=bug-report.yml)
-- Request features via [Feature Requests](https://github.com/hansohn/terraform-aws-module-template/issues/new?template=feature-request.yml)
-- Ask for help via [Support Requests](https://github.com/hansohn/terraform-aws-module-template/issues/new?template=support-request.yml)
+- Report bugs via [Bug Reports](https://github.com/hansohn/terraform-aws-bedrock/issues/new?template=bug-report.yml)
+- Request features via [Feature Requests](https://github.com/hansohn/terraform-aws-bedrock/issues/new?template=feature-request.yml)
+- Ask for help via [Support Requests](https://github.com/hansohn/terraform-aws-bedrock/issues/new?template=support-request.yml)
 - Follow the [Code of Conduct](https://github.com/hansohn/.github/blob/HEAD/CODE_OF_CONDUCT.md)
 
 ## License
 
 Apache-2.0. See [LICENSE](LICENSE).
-
-<!-- BEGIN_TF_DOCS -->
-## Requirements
-
-| Name | Version |
-| ---- | ------- |
-| <a name="requirement_terraform"></a> [terraform](#requirement\_terraform) | >= 1.9 |
-| <a name="requirement_aws"></a> [aws](#requirement\_aws) | >= 6.0 |
-
-## Providers
-
-| Name | Version |
-| ---- | ------- |
-| <a name="provider_aws"></a> [aws](#provider\_aws) | >= 6.0 |
-
-## Inputs
-
-| Name | Description | Type | Default | Required |
-| ---- | ----------- | ---- | ------- | :------: |
-| <a name="input_name"></a> [name](#input\_name) | Name used to identify resources created by this module. | `string` | n/a | yes |
-| <a name="input_tags"></a> [tags](#input\_tags) | Tags applied to all resources created by this module. | `map(string)` | `{}` | no |
-
-## Outputs
-
-| Name | Description |
-| ---- | ----------- |
-| <a name="output_partition"></a> [partition](#output\_partition) | AWS partition the module is running in. |
-| <a name="output_tags"></a> [tags](#output\_tags) | Tags applied to resources created by this module. |
-<!-- END_TF_DOCS -->

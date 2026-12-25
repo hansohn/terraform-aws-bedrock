@@ -129,6 +129,8 @@ jobs:
           terraform validate
 
       - name: Lint
+        # Generated wrappers declare the provider without using it directly.
+        if: ${{ !startsWith(matrix.directory, './wrappers') }}
         run: |
           tflint --init
           tflint --chdir="${DIRECTORY}" --config="${GITHUB_WORKSPACE}/.tflint.hcl"
@@ -136,7 +138,7 @@ jobs:
           DIRECTORY: ${{ matrix.directory }}
 
       - name: Test
-        if: ${{ startsWith(matrix.directory, './modules/') }}
+        if: ${{ !startsWith(matrix.directory, './wrappers') }}
         working-directory: ${{ matrix.directory }}
         run: |
           if [ -d tests ]; then

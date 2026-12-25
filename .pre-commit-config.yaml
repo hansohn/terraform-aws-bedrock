@@ -7,10 +7,15 @@ repos:
     hooks:
       - id: terraform_fmt
       - id: terraform_wrapper_module_for_each
+        args:
+          - '--args=--module-repo-org=hansohn'
+          - '--args=--module-repo-shortname=bedrock'
       - id: terraform_docs
         args:
           - '--args=--config=__GIT_WORKING_DIR__/.terraform-docs.yml'
       - id: terraform_tflint
+        # Generated wrappers declare the provider without using it directly.
+        exclude: ^wrappers/
         args:
           - '--args=--config=__GIT_WORKING_DIR__/.tflint.hcl'
       - id: terraform_validate

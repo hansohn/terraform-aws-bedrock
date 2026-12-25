@@ -44,10 +44,15 @@ DOCKER_ARGS += --volume $(SSH_AUTH_SOCK_MAGIC_PATH):$(SSH_AUTH_SOCK_MAGIC_PATH)
 endif
 
 
+# Check if Docker daemon is running
+docker/check:
+	@docker info > /dev/null 2>&1 || (echo "[ERROR] Docker daemon is not running." && exit 1)
+.PHONY: docker/check
+
 ## Open a Docker shell with all tools preinstalled
 dev: ENTRYPOINT ?= bash
 
-dev:
+dev: docker/check
 	docker run \
 		$(DOCKER_ARGS) \
 		$(DOCKER_IMAGE):$(DOCKER_TAG) \
@@ -105,7 +110,7 @@ lint: lint/yaml lint/actions lint/terraform
 ## Generate the terraform-docs section of every submodule README
 docs:
 	@command -v terraform-docs > /dev/null 2>&1 || (echo "[ERROR] terraform-docs is not installed." && exit 1)
-	@for dir in $(MODULE_DIRS); do \
+	@set -e; for dir in $(MODULE_DIRS); do \
 		echo "[INFO] Generating docs for '$$dir'."; \
 		terraform-docs --config "$(PROJECT_PATH)/.terraform-docs.yml" markdown table --output-file README.md --output-mode inject "$$dir"; \
 	done
@@ -114,7 +119,7 @@ docs:
 ## Check that every submodule README terraform-docs section is current
 docs/check:
 	@command -v terraform-docs > /dev/null 2>&1 || (echo "[ERROR] terraform-docs is not installed." && exit 1)
-	@for dir in $(MODULE_DIRS); do \
+	@set -e; for dir in $(MODULE_DIRS); do \
 		echo "[INFO] Checking docs for '$$dir'."; \
 		terraform-docs --config "$(PROJECT_PATH)/.terraform-docs.yml" markdown table --output-check --output-file README.md --output-mode inject "$$dir"; \
 	done
@@ -127,7 +132,7 @@ docs/check:
 ## Validate every submodule and run its terraform tests
 test:
 	@command -v terraform > /dev/null 2>&1 || (echo "[ERROR] terraform is not installed." && exit 1)
-	@for dir in $(MODULE_DIRS); do \
+	@set -e; for dir in $(MODULE_DIRS); do \
 		echo "[INFO] Testing '$$dir'."; \
 		terraform -chdir="$$dir" init -backend=false -input=false > /dev/null; \
 		terraform -chdir="$$dir" validate; \
@@ -135,13 +140,14 @@ test:
 	done
 .PHONY: test
 
-## Validate every example (downloads registry modules)
+## Validate every example and run its mocked tests (downloads registry modules)
 validate/examples:
 	@command -v terraform > /dev/null 2>&1 || (echo "[ERROR] terraform is not installed." && exit 1)
-	@for dir in $(EXAMPLE_DIRS); do \
+	@set -e; for dir in $(EXAMPLE_DIRS); do \
 		echo "[INFO] Validating '$$dir'."; \
 		terraform -chdir="$$dir" init -backend=false -input=false > /dev/null; \
 		terraform -chdir="$$dir" validate; \
+		if [ -d "$$dir/tests" ]; then terraform -chdir="$$dir" test; fi; \
 	done
 .PHONY: validate/examples
 
