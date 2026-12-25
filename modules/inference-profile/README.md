@@ -36,7 +36,7 @@ module "inference_profile" {
   source = "hansohn/bedrock/aws//modules/inference-profile"
 
   name      = "team-a-claude"
-  copy_from = data.aws_bedrock_inference_profile.claude.inference_profile_arn
+  copy_from = "us.anthropic.claude-sonnet-4-5-20250929-v1:0"
 
   create_consumer_policy = true
   consumer_policy_guardrail = {
