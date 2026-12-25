@@ -11,9 +11,10 @@ An account baseline for production Amazon Bedrock use:
   (SSE-KMS, TLS only, lifecycle expiry) and to a KMS-encrypted CloudWatch log group.
   Bodies over 100 KB go to the same bucket.
 - **Guardrail:** `STANDARD` tier content and topic filters, PII blocking and masking,
-  profanity filtering and contextual grounding. A version is published on every change,
-  and old versions are kept. Set `enforce_guardrail_account_wide` to apply it to every
-  model invocation in the account and Region.
+  profanity filtering and contextual grounding. A version is published on every change
+  except tag-only changes, and old versions are kept. Set
+  `enforce_guardrail_account_wide` to apply it to every model invocation in the account
+  and Region.
 - **Inference profile:** an application profile tagged for cost allocation, with a consumer
   IAM policy. The policy only allows invocations through the profile that apply the
   published guardrail.

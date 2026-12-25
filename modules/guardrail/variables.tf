@@ -190,7 +190,7 @@ variable "timeouts" {
 ################################################################################
 
 variable "create_version" {
-  description = "Determines whether a numbered guardrail version is published. A new version is published whenever the guardrail changes. Account-level enforcement requires a numbered version"
+  description = "Determines whether a numbered guardrail version is published. A new version is published whenever the guardrail changes, except for tag-only changes. Account-level enforcement requires a numbered version"
   type        = bool
   default     = true
 }
