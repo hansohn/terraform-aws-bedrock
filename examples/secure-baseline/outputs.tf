@@ -3,8 +3,13 @@
 ################################################################################
 
 output "kms_key_arn" {
-  description = "ARN of the KMS key encrypting invocation logs and the guardrail"
+  description = "ARN of the KMS key encrypting invocation logs"
   value       = module.kms.key_arn
+}
+
+output "guardrail_kms_key_arn" {
+  description = "ARN of the KMS key encrypting the guardrail"
+  value       = module.guardrail_kms.key_arn
 }
 
 ################################################################################

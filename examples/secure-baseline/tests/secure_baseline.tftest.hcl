@@ -33,6 +33,7 @@ mock_provider "aws" {
     }
   }
 
+  # Both keys share this mocked ARN. Tests assert on module wiring, not on key identity.
   mock_resource "aws_kms_key" {
     defaults = {
       arn = "arn:aws:kms:us-east-1:123456789012:key/11111111-1111-1111-1111-111111111111"

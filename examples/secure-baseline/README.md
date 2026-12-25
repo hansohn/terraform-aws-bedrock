@@ -2,9 +2,10 @@
 
 An account baseline for production Amazon Bedrock use:
 
-- **KMS:** one customer managed key, from
-  [terraform-aws-modules/kms](https://github.com/terraform-aws-modules/terraform-aws-kms),
-  encrypts invocation logs and the guardrail.
+- **KMS:** two customer managed keys, from
+  [terraform-aws-modules/kms](https://github.com/terraform-aws-modules/terraform-aws-kms).
+  One encrypts invocation logs. The other encrypts the guardrail. The keys are separate,
+  so the consumer policy does not grant `kms:Decrypt` on the logs.
 - **Invocation logging:** logs go to an S3 bucket from
   [terraform-aws-modules/s3-bucket](https://github.com/terraform-aws-modules/terraform-aws-s3-bucket)
   (SSE-KMS, TLS only, lifecycle expiry) and to a KMS-encrypted CloudWatch log group.
@@ -57,6 +58,7 @@ Run `terraform destroy` when you are done. The S3 bucket must be emptied first.
 | Name | Source | Version |
 | ---- | ------ | ------- |
 | <a name="module_guardrail"></a> [guardrail](#module\_guardrail) | ../../modules/guardrail | n/a |
+| <a name="module_guardrail_kms"></a> [guardrail\_kms](#module\_guardrail\_kms) | terraform-aws-modules/kms/aws | ~> 4.2 |
 | <a name="module_inference_profile"></a> [inference\_profile](#module\_inference\_profile) | ../../modules/inference-profile | n/a |
 | <a name="module_invocation_logging"></a> [invocation\_logging](#module\_invocation\_logging) | ../../modules/invocation-logging | n/a |
 | <a name="module_kms"></a> [kms](#module\_kms) | terraform-aws-modules/kms/aws | ~> 4.2 |
@@ -84,9 +86,10 @@ Run `terraform destroy` when you are done. The S3 bucket must be emptied first.
 | <a name="output_consumer_policy_arn"></a> [consumer\_policy\_arn](#output\_consumer\_policy\_arn) | IAM policy to attach to callers. It only allows invocations through the inference profile that apply the guardrail |
 | <a name="output_guardrail_arn"></a> [guardrail\_arn](#output\_guardrail\_arn) | ARN of the guardrail |
 | <a name="output_guardrail_identifier"></a> [guardrail\_identifier](#output\_guardrail\_identifier) | Guardrail ARN qualified with its published version |
+| <a name="output_guardrail_kms_key_arn"></a> [guardrail\_kms\_key\_arn](#output\_guardrail\_kms\_key\_arn) | ARN of the KMS key encrypting the guardrail |
 | <a name="output_inference_profile_arn"></a> [inference\_profile\_arn](#output\_inference\_profile\_arn) | ARN of the application inference profile. Use it as the model ID |
 | <a name="output_invocation_log_bucket"></a> [invocation\_log\_bucket](#output\_invocation\_log\_bucket) | S3 bucket receiving model invocation logs |
 | <a name="output_invocation_log_group_name"></a> [invocation\_log\_group\_name](#output\_invocation\_log\_group\_name) | CloudWatch log group receiving model invocation logs |
-| <a name="output_kms_key_arn"></a> [kms\_key\_arn](#output\_kms\_key\_arn) | ARN of the KMS key encrypting invocation logs and the guardrail |
+| <a name="output_kms_key_arn"></a> [kms\_key\_arn](#output\_kms\_key\_arn) | ARN of the KMS key encrypting invocation logs |
 | <a name="output_vpc_endpoints"></a> [vpc\_endpoints](#output\_vpc\_endpoints) | Bedrock interface endpoints, keyed by service |
 <!-- END_TF_DOCS -->

@@ -17,16 +17,28 @@ locals {
 # KMS
 ################################################################################
 
-# One customer managed key for invocation logs (S3 and CloudWatch Logs) and the
-# guardrail. The logging module supplies the service statements the key needs.
+# One key for invocation logs (S3 and CloudWatch Logs) and one for the guardrail.
+# Separate keys keep the consumer policy from granting `kms:Decrypt` on the logs,
+# which hold full prompts and responses. The logging module supplies the service
+# statements the log key needs.
 module "kms" {
   source  = "terraform-aws-modules/kms/aws"
   version = "~> 4.2"
 
-  description = "Amazon Bedrock baseline"
-  aliases     = ["bedrock/${local.name}"]
+  description = "Amazon Bedrock invocation logs"
+  aliases     = ["bedrock/${local.name}-logs"]
 
   key_statements = module.invocation_logging.kms_key_statements
+
+  tags = local.tags
+}
+
+module "guardrail_kms" {
+  source  = "terraform-aws-modules/kms/aws"
+  version = "~> 4.2"
+
+  description = "Amazon Bedrock guardrail"
+  aliases     = ["bedrock/${local.name}-guardrail"]
 
   tags = local.tags
 }
@@ -135,7 +147,7 @@ module "guardrail" {
   description               = "Organization baseline guardrail"
   blocked_input_messaging   = "This request was blocked by your organization's AI usage policy."
   blocked_outputs_messaging = "This response was blocked by your organization's AI usage policy."
-  kms_key_arn               = module.kms.key_arn
+  kms_key_arn               = module.guardrail_kms.key_arn
 
   # The STANDARD tier routes guardrail evaluation within the profile's geography.
   cross_region_config = {
@@ -215,7 +227,7 @@ module "inference_profile" {
     arn         = module.guardrail.guardrail_arn
     version     = module.guardrail.version
     profile_arn = module.guardrail.guardrail_profile_arn
-    kms_key_arn = module.kms.key_arn
+    kms_key_arn = module.guardrail_kms.key_arn
   }
 
   tags = merge(local.tags, {
