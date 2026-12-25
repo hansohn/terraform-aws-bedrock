@@ -38,6 +38,26 @@ terraform apply -var 'inference_profile_id=<system-defined-profile-id>'
 To create the VPC endpoints, also set `vpc_id`, `private_subnet_ids` and
 `vpc_cidr_blocks`. Attach the `consumer_policy_arn` output to the roles that call Bedrock.
 
+### Verify
+
+`verify.sh` checks the applied example against the Bedrock API. Use it in a sandbox
+account, with administrator credentials. It needs the AWS CLI and `jq`:
+
+```bash
+./verify.sh <expected-account-id>
+```
+
+The script creates a temporary role that has only the consumer policy. It checks that:
+
+- The role can call the model only through the profile with the published guardrail.
+- The guardrail blocks a denied topic.
+- The invocation log reaches CloudWatch Logs and S3.
+
+The script deletes the role when it exits. Model calls and guardrail evaluations are
+charged.
+
+### Clean up
+
 Run `terraform destroy` when you are done. The S3 bucket must be emptied first.
 
 <!-- BEGIN_TF_DOCS -->
