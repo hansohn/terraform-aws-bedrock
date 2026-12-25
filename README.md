@@ -46,9 +46,9 @@ names), so they read like the rest of that ecosystem.
 | [invocation-logging](modules/invocation-logging) | Account model invocation logging to S3 and/or CloudWatch Logs, with the delivery role and the bucket policy to attach |
 | [inference-profile](modules/inference-profile) | Application inference profile for cost allocation, plus a least-privilege IAM policy for callers |
 | [model-access](modules/model-access) | Marketplace model agreements and the Anthropic first-time-use form. **Accepts legal terms on your account** |
+| [knowledge-base](modules/knowledge-base) | Knowledge base with a vector store that Bedrock manages, or your own S3 Vectors, OpenSearch or Aurora store; data sources; least-privilege service role |
 
-Knowledge Bases (v0.2) and AgentCore (v0.3) are planned. Classic Agents, Prompt
-Management and Flows will follow.
+AgentCore (v0.3) is planned. Classic Agents, Prompt Management and Flows will follow.
 
 ## Usage
 
@@ -104,6 +104,8 @@ See [examples/secure-baseline](examples/secure-baseline) for the full compositio
 - [Invocation logging](examples/invocation-logging) - S3 and CloudWatch Logs delivery, with the bucket policy attached by the module
 - [Inference profile](examples/inference-profile) - Cross-Region and single-Region profiles, with and without a guardrail requirement
 - [Model access](examples/model-access) - Marketplace agreements and the Anthropic first-time-use form, off by default
+- [Managed knowledge base](examples/knowledge-base-managed) - A vector store that Bedrock manages, a customer managed key and a weekly sync
+- [Knowledge base with S3 Vectors](examples/knowledge-base-s3-vectors) - An S3 Vectors index that you own and an embedding model that you choose
 - [Simple](examples/simple) - Minimal R&D setup: a guardrail, CloudWatch invocation logging and an inference profile
 - [Secure baseline](examples/secure-baseline) - Account baseline: KMS, encrypted S3 and CloudWatch logging, a `STANDARD` tier guardrail (account-wide enforcement optional), VPC endpoints and a guarded inference profile
 
