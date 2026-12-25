@@ -84,8 +84,8 @@ caller must apply it:
 module "inference_profile" {
   source = "hansohn/bedrock/aws//modules/inference-profile"
 
-  name      = "team-a-claude"
-  copy_from = data.aws_bedrock_inference_profile.claude.inference_profile_arn
+  name      = "team-a"
+  copy_from = "us.amazon.nova-micro-v1:0"
 
   create_consumer_policy = true
   consumer_policy_guardrail = {
