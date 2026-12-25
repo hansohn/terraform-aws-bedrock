@@ -91,3 +91,22 @@ run "use_case_form_requires_answers" {
 
   expect_failures = [var.use_case_for_model_access]
 }
+
+run "agreement_requires_an_offer" {
+  command = plan
+
+  override_data {
+    target = data.aws_bedrock_foundation_model_agreement_offers.this["cohere.command-r-plus-v1:0"]
+    values = {
+      offers = []
+    }
+  }
+
+  variables {
+    model_agreements = {
+      "cohere.command-r-plus-v1:0" = {}
+    }
+  }
+
+  expect_failures = [aws_bedrock_foundation_model_agreement.this]
+}
