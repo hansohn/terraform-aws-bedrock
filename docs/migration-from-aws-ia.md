@@ -13,7 +13,7 @@ and splits the single root module into focused submodules.
 | `awscc` provider for guardrails, agents and other resources | `hashicorp/aws` only |
 | `random_string` name prefix on every resource | You choose names. IAM names use `*_use_name_prefix` |
 | `time_sleep` waits for IAM propagation | Ordering through resource dependencies |
-| OpenSearch Serverless created through the `opensearch` provider | Knowledge bases default to the Bedrock-managed vector store (v0.2) |
+| OpenSearch Serverless created through the `opensearch` provider | Knowledge bases default to the Bedrock-managed vector store. For OpenSearch, pass an existing collection or domain |
 | Kendra index provisioning (`create_kendra_config`) | Not supported. Amazon Kendra closed to new customers on 2026-07-30; use a managed knowledge base |
 | No invocation logging, VPC endpoint or KMS guidance | `invocation-logging` submodule; `examples/secure-baseline` composes terraform-aws-modules `kms`, `s3-bucket` and `vpc-endpoints` |
 
@@ -54,7 +54,8 @@ requiring a guardrail (`consumer_policy_guardrail`).
 
 | aws-ia feature | Status |
 | -------------- | ------ |
-| Knowledge bases and data sources | v0.2 (`modules/knowledge-base`) |
+| SQL (Amazon Redshift) knowledge bases | Later release |
+| Data source types other than S3 for your own vector store | Not planned yet. A managed knowledge base accepts other connectors |
 | Agents, agent collaborators and action groups | v1.1. For new agents, consider Amazon Bedrock AgentCore (v0.3) |
 | Prompts and flows | v1.1 |
 | Custom models | v1.1 |
