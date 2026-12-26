@@ -59,9 +59,13 @@ this order:
    `bedrock.amazonaws.com` to `SourceServices` in the network policy.
 2. Create a collection of type `VECTORSEARCH`.
 3. Create the vector index. The AWS provider has no resource for it. Use
-   `awscc_opensearchserverless_collection_index` or the AWS console. The identity that creates
-   the index also needs a data access policy. Set the engine to `faiss`, and use the field
-   names from `field_mapping`.
+   `awscc_opensearchserverless_collection_index` or the AWS console.
+   - Set the engine to `faiss`, and use the field names from `field_mapping`. The dimensions
+     must match the embedding model.
+   - The identity that creates the index needs a data access policy and the IAM permission
+     `aoss:APIAccessAll`.
+   - If Terraform creates the index, refer to that resource in `vector_index_name`. Terraform
+     then creates the index before the knowledge base.
 4. Create the knowledge base, and a data access policy for its role:
 
 ```hcl
@@ -106,10 +110,22 @@ resource "aws_opensearchserverless_access_policy" "knowledge_base" {
 
 Terraform creates the access policy and the knowledge base at the same time. The AWS provider
 retries for 2 minutes while the policy takes effect. If the apply fails with "storage
-configuration provided is invalid", run it again.
+configuration provided is invalid", run it again. If it fails again, check the index name,
+dimensions, engine, field names and network policy. The error is the same for all of them.
 
-To create the access policy first, use your own role. Set `create_iam_role = false` and
-`iam_role_arn`, and add the access policy to `depends_on` of the module.
+`terraform destroy` can delete the access policy before the data sources. Bedrock then cannot
+delete the vectors, and the destroy can fail. To prevent this, use your own role, or set
+`data_deletion_policy = "RETAIN"` on each data source.
+
+With your own role, Terraform creates the access policy first and deletes it last:
+
+- Set `create_iam_role = false` and `iam_role_arn`.
+- Set `Principal` in the access policy to the ARN of your role. The module output causes a
+  dependency cycle.
+- Add the access policy and the IAM policy of the role to `depends_on` of the module.
+- The module adds no permissions to your role. The role must trust `bedrock.amazonaws.com`. It
+  must allow `bedrock:InvokeModel` on the embedding model, `aoss:APIAccessAll` on the
+  collection, and read access to the data sources.
 
 ### Other Vector Stores
 
