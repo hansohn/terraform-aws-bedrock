@@ -39,7 +39,8 @@ aws bedrock-agent-runtime retrieve \
   --retrieval-configuration '{"managedSearchConfiguration":{"numberOfResults":3}}'
 ```
 
-Run `terraform destroy` when you are done. This also deletes the documents.
+Run `terraform destroy` when you are done. This also deletes the documents. It can take
+more than 10 minutes, so use credentials that stay valid for that time.
 
 <!-- BEGIN_TF_DOCS -->
 ## Requirements

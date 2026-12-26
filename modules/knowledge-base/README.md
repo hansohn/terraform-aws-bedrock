@@ -94,7 +94,9 @@ source_iam_role_policy_documents = [data.aws_iam_policy_document.read_secret.jso
     `source_iam_role_policy_documents`.
 - **Inference profiles.** If a model ARN is an inference profile, set `iam_role_model_arns` to
   the foundation model ARNs that it routes to.
-- **Creation time.** Bedrock can take 15 minutes or more to create a managed knowledge base.
+- **Slow operations.** Bedrock can take 15 minutes or more to create a managed knowledge
+  base. It can take 10 minutes or more to delete a managed data source, also when the data
+  source is replaced. Use credentials that stay valid for that time.
 - **Connector defaults.** Bedrock can add defaults to `connector_parameters`. If a plan shows
   a change that you did not make, add those keys to your JSON.
 - **Cross-account buckets.** Set `bucket_owner_account_id`. The bucket policy in the other
