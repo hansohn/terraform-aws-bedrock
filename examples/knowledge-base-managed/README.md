@@ -4,7 +4,7 @@ Configuration in this directory creates a knowledge base with the
 [knowledge-base](../../modules/knowledge-base) module:
 
 - A vector store and an embedding model that Bedrock manages.
-- A KMS key that encrypts the knowledge base.
+- A KMS key that encrypts the knowledge base and the documents bucket.
 - An S3 bucket for documents, synced each week.
 
 > [!NOTE]

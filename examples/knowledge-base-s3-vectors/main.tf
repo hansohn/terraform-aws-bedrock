@@ -89,6 +89,8 @@ module "vectors" {
 # Documents Bucket
 ################################################################################
 
+# SSE-S3 keeps this example free of a KMS key. examples/knowledge-base-managed shows SSE-KMS.
+#trivy:ignore:AVD-AWS-0132
 module "documents_bucket" {
   source  = "terraform-aws-modules/s3-bucket/aws"
   version = "~> 5.18"

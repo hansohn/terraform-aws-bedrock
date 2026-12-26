@@ -28,6 +28,9 @@ module "knowledge_base" {
   description = "Documents in a vector store that Bedrock manages"
   kms_key_arn = module.kms.key_arn
 
+  # Lets the role read the encrypted documents.
+  iam_role_source_kms_key_arns = [module.kms.key_arn]
+
   data_sources = {
     documents = {
       s3_configuration = { bucket_name = module.documents_bucket.s3_bucket_id }
@@ -51,7 +54,7 @@ module "kms" {
   version = "~> 4.2"
 
   aliases                 = [local.name]
-  description             = "Encrypts the managed knowledge base"
+  description             = "Encrypts the managed knowledge base and its documents"
   deletion_window_in_days = 7
   key_statements          = module.knowledge_base.kms_key_statements
 
@@ -72,6 +75,16 @@ module "documents_bucket" {
   force_destroy = true
 
   attach_deny_insecure_transport_policy = true
+
+  server_side_encryption_configuration = {
+    rule = {
+      apply_server_side_encryption_by_default = {
+        sse_algorithm     = "aws:kms"
+        kms_master_key_id = module.kms.key_arn
+      }
+      bucket_key_enabled = true
+    }
+  }
 
   tags = local.tags
 }
