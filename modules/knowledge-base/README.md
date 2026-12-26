@@ -50,8 +50,87 @@ module "knowledge_base" {
 }
 ```
 
-`storage_configuration` also accepts `opensearch_serverless_configuration`,
-`opensearch_managed_cluster_configuration` and `rds_configuration` (Aurora PostgreSQL).
+### OpenSearch Serverless
+
+The module does not create the collection, its policies or the vector index. Create them in
+this order:
+
+1. Create the encryption and network policies. If the collection is private, add
+   `bedrock.amazonaws.com` to `SourceServices` in the network policy.
+2. Create a collection of type `VECTORSEARCH`.
+3. Create the vector index. The AWS provider has no resource for it. Use
+   `awscc_opensearchserverless_collection_index` or the AWS console.
+   - Set the engine to `faiss`, and use the field names from `field_mapping`. The dimensions
+     must match the embedding model.
+   - The identity that creates the index needs a data access policy and the IAM permission
+     `aoss:APIAccessAll`.
+   - If Terraform creates the index, refer to that resource in `vector_index_name`. Terraform
+     then creates the index before the knowledge base.
+4. Create the knowledge base, and a data access policy for its role:
+
+```hcl
+module "knowledge_base" {
+  source = "hansohn/bedrock/aws//modules/knowledge-base"
+
+  name = "docs"
+  type = "VECTOR"
+
+  embedding_model_arn           = "arn:aws:bedrock:us-east-1::foundation-model/amazon.titan-embed-text-v2:0"
+  embedding_model_configuration = { dimensions = 1024 }
+
+  storage_configuration = {
+    opensearch_serverless_configuration = {
+      collection_arn    = aws_opensearchserverless_collection.docs.arn
+      vector_index_name = "docs"
+    }
+  }
+}
+
+resource "aws_opensearchserverless_access_policy" "knowledge_base" {
+  name = "docs-knowledge-base"
+  type = "data"
+
+  policy = jsonencode([{
+    Principal = [module.knowledge_base.iam_role_arn]
+    Rules = [
+      {
+        ResourceType = "collection"
+        Resource     = ["collection/docs"]
+        Permission   = ["aoss:DescribeCollectionItems"]
+      },
+      {
+        ResourceType = "index"
+        Resource     = ["index/docs/*"]
+        Permission   = ["aoss:DescribeIndex", "aoss:ReadDocument", "aoss:WriteDocument", "aoss:UpdateIndex"]
+      },
+    ]
+  }])
+}
+```
+
+Terraform creates the access policy and the knowledge base at the same time. The AWS provider
+retries for 2 minutes while the policy takes effect. If the apply fails with "storage
+configuration provided is invalid", run it again. If it fails again, check the index name,
+dimensions, engine, field names and network policy. The error is the same for all of them.
+
+`terraform destroy` can delete the access policy before the data sources. Bedrock then cannot
+delete the vectors, and the destroy can fail. To prevent this, use your own role, or set
+`data_deletion_policy = "RETAIN"` on each data source.
+
+With your own role, Terraform creates the access policy first and deletes it last:
+
+- Set `create_iam_role = false` and `iam_role_arn`.
+- Set `Principal` in the access policy to the ARN of your role. The module output causes a
+  dependency cycle.
+- Add the access policy and the IAM policy of the role to `depends_on` of the module.
+- The module adds no permissions to your role. The role must trust `bedrock.amazonaws.com`. It
+  must allow `bedrock:InvokeModel` on the embedding model, `aoss:APIAccessAll` on the
+  collection, and read access to the data sources.
+
+### Other Vector Stores
+
+`storage_configuration` also accepts `opensearch_managed_cluster_configuration` and
+`rds_configuration` (Aurora PostgreSQL).
 
 See [examples/knowledge-base-managed](../../examples/knowledge-base-managed) and
 [examples/knowledge-base-s3-vectors](../../examples/knowledge-base-s3-vectors).
@@ -85,7 +164,8 @@ source_iam_role_policy_documents = [data.aws_iam_policy_document.read_secret.jso
   custom metadata. Set `AMAZON_BEDROCK_TEXT` and `AMAZON_BEDROCK_METADATA` as non-filterable
   metadata keys when you create the index.
 - **OpenSearch and Aurora.** The module does not create the vector index or table. Create
-  them first. OpenSearch also needs an access policy that includes the `iam_role_arn` output.
+  them first. An OpenSearch domain also needs an access policy that includes the
+  `iam_role_arn` output.
 - **Customer managed keys.**
   - `kms_key_arn` encrypts a managed knowledge base. Bedrock uses the permissions of the
     identity that runs Terraform. Add the `kms_key_statements` output to the key policy.
