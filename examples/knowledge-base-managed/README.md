@@ -19,6 +19,8 @@ terraform plan
 terraform apply
 ```
 
+The knowledge base can take 15 minutes or more to create.
+
 Upload a document and start a sync:
 
 ```bash

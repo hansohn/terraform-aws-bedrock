@@ -259,33 +259,26 @@ resource "aws_bedrockagent_data_source" "this" {
           }
         }
 
-        dynamic "media_extraction_configuration" {
-          for_each = connector.value.media_extraction_configuration != null ? [connector.value.media_extraction_configuration] : []
-          iterator = media
+        # Bedrock enables image extraction when it is not set. The provider then fails with
+        # "inconsistent result after apply", so the module always sends the value.
+        media_extraction_configuration {
+          dynamic "audio_extraction_configuration" {
+            for_each = try(connector.value.media_extraction_configuration.audio_extraction_status, null) != null ? [1] : []
 
-          content {
-            dynamic "audio_extraction_configuration" {
-              for_each = media.value.audio_extraction_status != null ? [1] : []
-
-              content {
-                audio_extraction_status = media.value.audio_extraction_status
-              }
+            content {
+              audio_extraction_status = connector.value.media_extraction_configuration.audio_extraction_status
             }
+          }
 
-            dynamic "image_extraction_configuration" {
-              for_each = media.value.image_extraction_status != null ? [1] : []
+          image_extraction_configuration {
+            image_extraction_status = try(coalesce(connector.value.media_extraction_configuration.image_extraction_status), "ENABLED")
+          }
 
-              content {
-                image_extraction_status = media.value.image_extraction_status
-              }
-            }
+          dynamic "video_extraction_configuration" {
+            for_each = try(connector.value.media_extraction_configuration.video_extraction_status, null) != null ? [1] : []
 
-            dynamic "video_extraction_configuration" {
-              for_each = media.value.video_extraction_status != null ? [1] : []
-
-              content {
-                video_extraction_status = media.value.video_extraction_status
-              }
+            content {
+              video_extraction_status = connector.value.media_extraction_configuration.video_extraction_status
             }
           }
         }

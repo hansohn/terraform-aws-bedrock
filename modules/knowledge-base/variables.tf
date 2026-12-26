@@ -151,7 +151,7 @@ variable "storage_configuration" {
 ################################################################################
 
 variable "data_sources" {
-  description = "Map of data sources to create. The key is the default name. Set `s3_configuration`, or `connector_parameters` (JSON) for any other connector of a `MANAGED` knowledge base. `sync_schedule`, `deletion_protection_configuration` and `media_extraction_configuration` only apply to `MANAGED`. `kms_key_arn` encrypts transient ingestion data and only applies to `VECTOR`. A `VECTOR` data source accepts one `inclusion_prefixes` entry. Terraform does not start an ingestion job. Changing `name` or `vector_ingestion_configuration` forces a new data source"
+  description = "Map of data sources to create. The key is the default name. Set `s3_configuration`, or `connector_parameters` (JSON) for any other connector of a `MANAGED` knowledge base. `sync_schedule`, `deletion_protection_configuration` and `media_extraction_configuration` only apply to `MANAGED`. `kms_key_arn` encrypts transient ingestion data and only applies to `VECTOR`. Image extraction is `ENABLED` by default for `MANAGED`, as in Bedrock. A `VECTOR` data source accepts one `inclusion_prefixes` entry. Terraform does not start an ingestion job. Changing `name` or `vector_ingestion_configuration` forces a new data source"
   type = map(object({
     name                 = optional(string)
     description          = optional(string)

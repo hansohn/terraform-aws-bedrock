@@ -640,3 +640,34 @@ run "unknown_arns" {
     source = "./tests/fixtures/unknown-arns"
   }
 }
+
+run "managed_image_extraction_default" {
+  command = apply
+
+  variables {
+    data_sources = { docs = { s3_configuration = { bucket_name = "docs" } } }
+  }
+
+  assert {
+    condition     = aws_bedrockagent_data_source.this["docs"].data_source_configuration[0].managed_knowledge_base_connector_configuration[0].media_extraction_configuration[0].image_extraction_configuration[0].image_extraction_status == "ENABLED"
+    error_message = "Image extraction should be sent, because Bedrock enables it by default."
+  }
+}
+
+run "managed_image_extraction_disabled" {
+  command = apply
+
+  variables {
+    data_sources = {
+      docs = {
+        s3_configuration               = { bucket_name = "docs" }
+        media_extraction_configuration = { audio_extraction_status = "ENABLED", image_extraction_status = "DISABLED" }
+      }
+    }
+  }
+
+  assert {
+    condition     = aws_bedrockagent_data_source.this["docs"].data_source_configuration[0].managed_knowledge_base_connector_configuration[0].media_extraction_configuration[0].image_extraction_configuration[0].image_extraction_status == "DISABLED" && aws_bedrockagent_data_source.this["docs"].data_source_configuration[0].managed_knowledge_base_connector_configuration[0].media_extraction_configuration[0].audio_extraction_configuration[0].audio_extraction_status == "ENABLED"
+    error_message = "The media extraction settings should be set."
+  }
+}
