@@ -11,7 +11,8 @@ The module creates the log group and the role Bedrock assumes to write to it:
 
 ```hcl
 module "invocation_logging" {
-  source = "hansohn/bedrock/aws//modules/invocation-logging"
+  source  = "hansohn/bedrock/aws//modules/invocation-logging"
+  version = "~> 0.2.0"
 
   cloudwatch_config = {}
 
@@ -34,7 +35,8 @@ module "kms" {
 }
 
 module "invocation_logging" {
-  source = "hansohn/bedrock/aws//modules/invocation-logging"
+  source  = "hansohn/bedrock/aws//modules/invocation-logging"
+  version = "~> 0.2.0"
 
   s3_config = {
     bucket_name = module.log_bucket.s3_bucket_id

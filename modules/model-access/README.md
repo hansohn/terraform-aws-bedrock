@@ -14,7 +14,8 @@ form, so model access can be managed as code.
 
 ```hcl
 module "model_access" {
-  source = "hansohn/bedrock/aws//modules/model-access"
+  source  = "hansohn/bedrock/aws//modules/model-access"
+  version = "~> 0.2.0"
 
   model_agreements = {
     "cohere.command-r-plus-v1:0" = {}
