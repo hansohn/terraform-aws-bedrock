@@ -33,7 +33,6 @@ mock_provider "aws" {
     }
   }
 
-  # Both keys share this mocked ARN. Tests assert on module wiring, not on key identity.
   mock_resource "aws_kms_key" {
     defaults = {
       arn = "arn:aws:kms:us-east-1:123456789012:key/11111111-1111-1111-1111-111111111111"
@@ -92,6 +91,14 @@ variables {
 run "baseline" {
   command = apply
 
+  # A different ARN from the log key, so the test finds a guardrail that uses the log key.
+  override_resource {
+    target = module.guardrail_kms.aws_kms_key.this[0]
+    values = {
+      arn = "arn:aws:kms:us-east-1:123456789012:key/22222222-2222-2222-2222-222222222222"
+    }
+  }
+
   assert {
     condition     = module.guardrail.guardrail_identifier == "arn:aws:bedrock:us-east-1:123456789012:guardrail/gr1:1"
     error_message = "The guardrail should publish a version."
@@ -110,6 +117,11 @@ run "baseline" {
   assert {
     condition     = module.inference_profile.consumer_policy_arn != null
     error_message = "The consumer policy should be created."
+  }
+
+  assert {
+    condition     = module.guardrail.consumer_policy_guardrail.kms_key_arn == "arn:aws:kms:us-east-1:123456789012:key/22222222-2222-2222-2222-222222222222"
+    error_message = "The guardrail should use its own KMS key, not the log key."
   }
 
   assert {

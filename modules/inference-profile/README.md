@@ -40,13 +40,8 @@ module "inference_profile" {
   name      = "team-a-claude"
   copy_from = "us.anthropic.claude-sonnet-4-5-20250929-v1:0"
 
-  create_consumer_policy = true
-  consumer_policy_guardrail = {
-    arn         = module.guardrail.guardrail_arn
-    version     = module.guardrail.version
-    profile_arn = module.guardrail.guardrail_profile_arn
-    kms_key_arn = module.kms.key_arn
-  }
+  create_consumer_policy    = true
+  consumer_policy_guardrail = module.guardrail.consumer_policy_guardrail
 }
 
 resource "aws_iam_role_policy_attachment" "app" {
@@ -54,6 +49,20 @@ resource "aws_iam_role_policy_attachment" "app" {
   policy_arn = module.inference_profile.consumer_policy_arn
 }
 ```
+
+For a guardrail that the `guardrail` module does not manage, write the object yourself:
+
+```hcl
+consumer_policy_guardrail = {
+  arn         = "arn:aws:bedrock:us-east-1:111122223333:guardrail/abc123"
+  version     = "1"
+  profile_arn = "arn:aws:bedrock:us-east-1:111122223333:guardrail-profile/us.guardrail.v1:0"
+  kms_key_arn = "arn:aws:kms:us-east-1:111122223333:key/11111111-1111-1111-1111-111111111111"
+}
+```
+
+Set `profile_arn` only for a cross-Region guardrail, and `kms_key_arn` only for a guardrail
+with a customer managed key. Callers get access denied errors when one is missing.
 
 ## Notes
 
@@ -98,7 +107,7 @@ resource "aws_iam_role_policy_attachment" "app" {
 | ---- | ----------- | ---- | ------- | :------: |
 | <a name="input_consumer_policy_actions"></a> [consumer\_policy\_actions](#input\_consumer\_policy\_actions) | Invocation actions granted by the consumer policy. The defaults also cover the Converse and ConverseStream APIs | `list(string)` | <pre>[<br/>  "bedrock:InvokeModel",<br/>  "bedrock:InvokeModelWithResponseStream"<br/>]</pre> | no |
 | <a name="input_consumer_policy_description"></a> [consumer\_policy\_description](#input\_consumer\_policy\_description) | Description of the consumer IAM policy | `string` | `null` | no |
-| <a name="input_consumer_policy_guardrail"></a> [consumer\_policy\_guardrail](#input\_consumer\_policy\_guardrail) | Guardrail every invocation must apply. When set, the consumer policy only allows requests through this profile that specify this guardrail (and `version`, when given; `DRAFT` or `null` means the unqualified ARN) and denies all others, using the `bedrock:GuardrailIdentifier` condition key. Set `profile_arn` for a guardrail with `cross_region_config`, so callers can apply it in every destination Region. Set `kms_key_arn` when the guardrail is encrypted with a customer managed key, so callers can decrypt it | <pre>object({<br/>    arn         = string<br/>    version     = optional(string)<br/>    profile_arn = optional(string)<br/>    kms_key_arn = optional(string)<br/>  })</pre> | `null` | no |
+| <a name="input_consumer_policy_guardrail"></a> [consumer\_policy\_guardrail](#input\_consumer\_policy\_guardrail) | Guardrail every invocation must apply. When set, the consumer policy only allows requests through this profile that specify this guardrail (and `version`, when given; `DRAFT` or `null` means the unqualified ARN) and denies all others, using the `bedrock:GuardrailIdentifier` condition key. Set `profile_arn` for a guardrail with `cross_region_config`, so callers can apply it in every destination Region. Set `kms_key_arn` when the guardrail is encrypted with a customer managed key, so callers can decrypt it. The `guardrail` module's `consumer_policy_guardrail` output sets all of these | <pre>object({<br/>    arn         = string<br/>    version     = optional(string)<br/>    profile_arn = optional(string)<br/>    kms_key_arn = optional(string)<br/>  })</pre> | `null` | no |
 | <a name="input_consumer_policy_name"></a> [consumer\_policy\_name](#input\_consumer\_policy\_name) | Name of the consumer IAM policy. Defaults to `name` | `string` | `null` | no |
 | <a name="input_consumer_policy_path"></a> [consumer\_policy\_path](#input\_consumer\_policy\_path) | Path of the consumer IAM policy | `string` | `null` | no |
 | <a name="input_consumer_policy_tags"></a> [consumer\_policy\_tags](#input\_consumer\_policy\_tags) | A map of additional tags to add to the consumer IAM policy | `map(string)` | `{}` | no |

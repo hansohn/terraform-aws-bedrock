@@ -40,6 +40,16 @@ output "guardrail_identifier" {
   )
 }
 
+output "consumer_policy_guardrail" {
+  description = "Guardrail in the shape the `inference-profile` module's `consumer_policy_guardrail` input takes. Every attribute is null when `create` is `false`"
+  value = {
+    arn         = try(aws_bedrock_guardrail.this[0].guardrail_arn, null)
+    version     = try(aws_bedrock_guardrail_version.this[0].version, aws_bedrock_guardrail.this[0].version, null)
+    profile_arn = var.create ? local.guardrail_profile_arn : null
+    kms_key_arn = var.create ? var.kms_key_arn : null
+  }
+}
+
 ################################################################################
 # Resource Policy
 ################################################################################

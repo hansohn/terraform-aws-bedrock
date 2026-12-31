@@ -177,6 +177,7 @@ module "guardrail" {
 
 | Name | Description |
 | ---- | ----------- |
+| <a name="output_consumer_policy_guardrail"></a> [consumer\_policy\_guardrail](#output\_consumer\_policy\_guardrail) | Guardrail in the shape the `inference-profile` module's `consumer_policy_guardrail` input takes. Every attribute is null when `create` is `false` |
 | <a name="output_enforced_configuration_id"></a> [enforced\_configuration\_id](#output\_enforced\_configuration\_id) | ID of the account-level enforced guardrail configuration |
 | <a name="output_guardrail_arn"></a> [guardrail\_arn](#output\_guardrail\_arn) | ARN of the guardrail |
 | <a name="output_guardrail_id"></a> [guardrail\_id](#output\_guardrail\_id) | ID of the guardrail |

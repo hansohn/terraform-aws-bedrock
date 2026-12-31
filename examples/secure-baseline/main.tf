@@ -222,13 +222,8 @@ module "inference_profile" {
   copy_from   = var.inference_profile_id
 
   # Callers must invoke through this profile and apply the published guardrail.
-  create_consumer_policy = true
-  consumer_policy_guardrail = {
-    arn         = module.guardrail.guardrail_arn
-    version     = module.guardrail.version
-    profile_arn = module.guardrail.guardrail_profile_arn
-    kms_key_arn = module.guardrail_kms.key_arn
-  }
+  create_consumer_policy    = true
+  consumer_policy_guardrail = module.guardrail.consumer_policy_guardrail
 
   tags = merge(local.tags, {
     CostCenter = var.cost_center
