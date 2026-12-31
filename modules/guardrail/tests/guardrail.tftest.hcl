@@ -65,6 +65,12 @@ run "disabled" {
     condition     = output.guardrail_arn == null && output.guardrail_identifier == null
     error_message = "Outputs should be null when create is false."
   }
+
+  # An object, not null: a null object would drop the guardrail requirement.
+  assert {
+    condition     = output.consumer_policy_guardrail != null && alltrue([for v in values(output.consumer_policy_guardrail) : v == null])
+    error_message = "consumer_policy_guardrail should be an object of null attributes when create is false."
+  }
 }
 
 run "defaults" {
@@ -106,6 +112,32 @@ run "draft_only" {
   assert {
     condition     = output.version == "DRAFT" && output.guardrail_identifier == "arn:aws:bedrock:us-east-1:123456789012:guardrail/abc123"
     error_message = "Without a published version, the identifier should be the unqualified ARN."
+  }
+
+  assert {
+    condition     = output.consumer_policy_guardrail.version == "DRAFT" && output.consumer_policy_guardrail.profile_arn == null && output.consumer_policy_guardrail.kms_key_arn == null
+    error_message = "consumer_policy_guardrail should name the DRAFT version and omit the unset attributes."
+  }
+}
+
+run "consumer_policy_guardrail" {
+  command = apply
+
+  variables {
+    kms_key_arn = "arn:aws:kms:us-east-1:123456789012:key/k1"
+    cross_region_config = {
+      guardrail_profile_identifier = "us.guardrail.v1:0"
+    }
+  }
+
+  assert {
+    condition = output.consumer_policy_guardrail == {
+      arn         = "arn:aws:bedrock:us-east-1:123456789012:guardrail/abc123"
+      version     = "1"
+      profile_arn = "arn:aws:bedrock:us-east-1:123456789012:guardrail-profile/us.guardrail.v1:0"
+      kms_key_arn = "arn:aws:kms:us-east-1:123456789012:key/k1"
+    }
+    error_message = "consumer_policy_guardrail should carry the ARN, version, profile and KMS key."
   }
 }
 

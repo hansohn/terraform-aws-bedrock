@@ -99,7 +99,7 @@ variable "consumer_policy_actions" {
 }
 
 variable "consumer_policy_guardrail" {
-  description = "Guardrail every invocation must apply. When set, the consumer policy only allows requests through this profile that specify this guardrail (and `version`, when given; `DRAFT` or `null` means the unqualified ARN) and denies all others, using the `bedrock:GuardrailIdentifier` condition key. Set `profile_arn` for a guardrail with `cross_region_config`, so callers can apply it in every destination Region. Set `kms_key_arn` when the guardrail is encrypted with a customer managed key, so callers can decrypt it"
+  description = "Guardrail every invocation must apply. When set, the consumer policy only allows requests through this profile that specify this guardrail (and `version`, when given; `DRAFT` or `null` means the unqualified ARN) and denies all others, using the `bedrock:GuardrailIdentifier` condition key. Set `profile_arn` for a guardrail with `cross_region_config`, so callers can apply it in every destination Region. Set `kms_key_arn` when the guardrail is encrypted with a customer managed key, so callers can decrypt it. The `guardrail` module's `consumer_policy_guardrail` output sets all of these"
   type = object({
     arn         = string
     version     = optional(string)
@@ -107,6 +107,12 @@ variable "consumer_policy_guardrail" {
     kms_key_arn = optional(string)
   })
   default = null
+
+  # A conditional, because Terraform before 1.12 evaluates both sides of `||`.
+  validation {
+    condition     = !var.create || (var.consumer_policy_guardrail == null ? true : var.consumer_policy_guardrail.arn != null)
+    error_message = "`consumer_policy_guardrail.arn` must not be null. If the `guardrail` module has `create = false`, set `consumer_policy_guardrail` to `null` to remove the guardrail requirement."
+  }
 }
 
 variable "source_consumer_policy_documents" {

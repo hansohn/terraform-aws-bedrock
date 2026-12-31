@@ -42,11 +42,8 @@ module "inference_profile_guarded" {
   name      = "${local.name}-guarded"
   copy_from = var.inference_profile_id
 
-  create_consumer_policy = true
-  consumer_policy_guardrail = {
-    arn     = module.guardrail.guardrail_arn
-    version = module.guardrail.version
-  }
+  create_consumer_policy    = true
+  consumer_policy_guardrail = module.guardrail.consumer_policy_guardrail
 
   tags = local.tags
 }

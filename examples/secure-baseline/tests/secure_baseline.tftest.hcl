@@ -113,6 +113,11 @@ run "baseline" {
   }
 
   assert {
+    condition     = module.guardrail.consumer_policy_guardrail.kms_key_arn == module.guardrail_kms.key_arn
+    error_message = "The consumer policy should receive the guardrail's KMS key."
+  }
+
+  assert {
     condition     = length(module.vpc_endpoints.endpoints) == 4
     error_message = "Interface endpoints should be created for the four Bedrock services."
   }

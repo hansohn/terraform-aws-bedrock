@@ -87,12 +87,8 @@ module "inference_profile" {
   name      = "team-a"
   copy_from = "us.amazon.nova-micro-v1:0"
 
-  create_consumer_policy = true
-  consumer_policy_guardrail = {
-    arn         = module.guardrail.guardrail_arn
-    version     = module.guardrail.version
-    profile_arn = module.guardrail.guardrail_profile_arn
-  }
+  create_consumer_policy    = true
+  consumer_policy_guardrail = module.guardrail.consumer_policy_guardrail
 }
 ```
 

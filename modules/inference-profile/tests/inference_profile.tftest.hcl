@@ -207,6 +207,34 @@ run "consumer_policy_with_encrypted_guardrail" {
   }
 }
 
+run "consumer_policy_guardrail_requires_arn" {
+  command = plan
+
+  variables {
+    consumer_policy_guardrail = {
+      arn = null
+    }
+  }
+
+  expect_failures = [var.consumer_policy_guardrail]
+}
+
+run "disabled_ignores_guardrail_without_arn" {
+  command = plan
+
+  variables {
+    create = false
+    consumer_policy_guardrail = {
+      arn = null
+    }
+  }
+
+  assert {
+    condition     = output.arn == null && output.consumer_policy_json == null
+    error_message = "A disabled module should accept the output of a disabled guardrail."
+  }
+}
+
 run "create_consumer_policy" {
   command = apply
 
