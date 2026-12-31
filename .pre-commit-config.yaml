@@ -7,6 +7,9 @@ repos:
     hooks:
       - id: terraform_fmt
       - id: terraform_wrapper_module_for_each
+        # `make wrappers` runs this hook and then corrects its README output.
+        # At commit time, the raw output would replace the corrected files.
+        stages: [manual]
         args:
           - '--args=--module-repo-org=hansohn'
           - '--args=--module-repo-shortname=bedrock'

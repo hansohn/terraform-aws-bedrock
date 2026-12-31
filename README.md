@@ -186,10 +186,14 @@ Available targets:
   lint/yaml                           Lint YAML files
   test                                Validate every submodule and run its terraform tests
   validate/examples                   Validate every example and run its mocked tests (downloads registry modules)
+  wrappers                            Generate the wrapper of every submodule
+  wrappers/check                      Check that every wrapper is current
 ```
 
 The optional [pre-commit](https://pre-commit.com/) config runs the same hooks as
-terraform-aws-modules, and regenerates `wrappers/`.
+terraform-aws-modules, except the wrapper hook. After you change a submodule input, run
+`make wrappers` to regenerate `wrappers/`. It needs `pre-commit` and `hcledit`, which
+`make dev` provides.
 
 > [!NOTE]
 > Mocked tests cannot catch errors that only the Bedrock API reports. Before a release,
