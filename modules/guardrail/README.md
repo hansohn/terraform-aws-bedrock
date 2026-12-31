@@ -12,7 +12,7 @@ Iterate on the guardrail's `DRAFT` without publishing versions:
 ```hcl
 module "guardrail" {
   source  = "hansohn/bedrock/aws//modules/guardrail"
-  version = "~> 0.2.0"
+  version = "~> 0.3.0"
 
   name                      = "sandbox"
   blocked_input_messaging   = "Sorry, I can't help with that request."
@@ -37,7 +37,7 @@ invocation in the account and Region:
 ```hcl
 module "guardrail" {
   source  = "hansohn/bedrock/aws//modules/guardrail"
-  version = "~> 0.2.0"
+  version = "~> 0.3.0"
 
   name                      = "baseline"
   blocked_input_messaging   = "This request was blocked by your organization's AI usage policy."
@@ -84,7 +84,7 @@ module "guardrail" {
 ```hcl
 module "guardrail" {
   source  = "hansohn/bedrock/aws//modules/guardrail"
-  version = "~> 0.2.0"
+  version = "~> 0.3.0"
 
   # ... guardrail configuration ...
 

@@ -61,7 +61,7 @@ contain breaking changes. Each module README has more examples.
 ```hcl
 module "guardrail" {
   source  = "hansohn/bedrock/aws//modules/guardrail"
-  version = "~> 0.2.0"
+  version = "~> 0.3.0"
 
   name                      = "default"
   blocked_input_messaging   = "Sorry, I can't help with that request."
@@ -89,7 +89,7 @@ an existing configuration:
 ```hcl
 module "invocation_logging" {
   source  = "hansohn/bedrock/aws//modules/invocation-logging"
-  version = "~> 0.2.0"
+  version = "~> 0.3.0"
 
   cloudwatch_config = {}
 
@@ -106,7 +106,7 @@ caller must apply it:
 ```hcl
 module "inference_profile" {
   source  = "hansohn/bedrock/aws//modules/inference-profile"
-  version = "~> 0.2.0"
+  version = "~> 0.3.0"
 
   name      = "team-a"
   copy_from = "us.amazon.nova-micro-v1:0"
@@ -125,7 +125,7 @@ Bedrock manages the vector store and the embedding model:
 ```hcl
 module "knowledge_base" {
   source  = "hansohn/bedrock/aws//modules/knowledge-base"
-  version = "~> 0.2.0"
+  version = "~> 0.3.0"
 
   name = "docs"
 
@@ -147,7 +147,7 @@ module "knowledge_base" {
 ```hcl
 module "model_access" {
   source  = "hansohn/bedrock/aws//modules/model-access"
-  version = "~> 0.2.0"
+  version = "~> 0.3.0"
 
   model_agreements = {
     "cohere.command-r-plus-v1:0" = {}
