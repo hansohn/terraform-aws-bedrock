@@ -219,6 +219,20 @@ run "consumer_policy_guardrail_requires_arn" {
   expect_failures = [var.consumer_policy_guardrail]
 }
 
+# The guardrail and its KMS key can be created in the same apply as the profile.
+run "guardrail_known_after_apply" {
+  command = apply
+
+  module {
+    source = "./tests/fixtures/unknown-guardrail"
+  }
+
+  assert {
+    condition     = output.consumer_policy_arn != null
+    error_message = "The consumer policy should accept a guardrail that is unknown at plan time."
+  }
+}
+
 run "disabled_ignores_guardrail_without_arn" {
   command = plan
 
