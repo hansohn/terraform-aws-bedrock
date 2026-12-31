@@ -106,7 +106,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     container:
-      image: hansohn/terraform-aws:1.17.2
+      image: hansohn/terraform-aws:1.17.3
     needs: [locate]
     strategy:
       fail-fast: false
@@ -160,6 +160,24 @@ jobs:
         env:
           DIRECTORY: ${{ matrix.directory }}
 
+  wrappers:
+    name: Wrappers
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    container:
+      image: hansohn/terraform-aws:1.17.3
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Check Wrappers
+        run: |
+          # The container user does not own the workspace, so Git rejects it by default.
+          git config --global --add safe.directory "${GITHUB_WORKSPACE}"
+          make wrappers/check
+
   compat:
     name: Minimum Terraform
     runs-on: ubuntu-latest
@@ -183,7 +201,7 @@ jobs:
     name: Slack
     runs-on: ubuntu-latest
     timeout-minutes: 5
-    needs: [lint, security, validate, compat]
+    needs: [lint, security, validate, wrappers, compat]
     if: ${{ always() && github.event_name != 'pull_request' }}
     permissions:
       actions: read

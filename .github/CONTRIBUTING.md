@@ -39,6 +39,8 @@ Before you begin contributing, please:
     [tflint](https://github.com/terraform-linters/tflint), [terraform-docs](https://terraform-docs.io/),
     [yamllint](https://yamllint.readthedocs.io/), [actionlint](https://github.com/rhysd/actionlint),
     [zizmor](https://docs.zizmor.sh/) and, optionally, [trivy](https://trivy.dev/).
+    `make wrappers` also needs [pre-commit](https://pre-commit.com/) and
+    [hcledit](https://github.com/minamijoyo/hcledit).
 
 ### Local Development
 
@@ -139,18 +141,23 @@ Before submitting a PR, ensure:
    make docs
    ```
 
-3. **Every submodule validates and its tests pass, and every example validates:**
+3. **The wrappers are current,** if you changed a submodule input (inside `make dev`):
+   ```bash
+   make wrappers
+   ```
+
+4. **Every submodule validates and its tests pass, and every example validates:**
    ```bash
    make test
    make validate/examples
    ```
 
-4. **Optionally, the security scan passes:**
+5. **Optionally, the security scan passes:**
    ```bash
    make lint/security
    ```
 
-`make all` runs steps 1-3, using `make docs/check` to verify the docs instead of regenerating them.
+`make all` runs steps 1, 2 and 4, using `make docs/check` to verify the docs instead of regenerating them.
 
 Mocked tests cannot catch errors that only the Bedrock API reports. Before a release, run
 `terraform plan` for each example against a real account.
@@ -163,6 +170,7 @@ All pull requests automatically run:
 - `terraform fmt`, `terraform validate` and tflint on each submodule, example and wrapper
 - `terraform test` on each submodule
 - A `terraform-docs` output check on each submodule
+- A check that the generated wrappers are current
 - Validation and tests on the minimum supported Terraform version (`1.9.0`) as well as the version in the tooling image
 - A Conventional Commits check on the PR title
 

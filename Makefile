@@ -30,6 +30,8 @@ DOCKER_ARGS += --tty
 DOCKER_ARGS += --rm
 DOCKER_ARGS += --env AWS_PROFILE --env AWS_DEFAULT_REGION
 DOCKER_ARGS += --env REPO_NAME
+# Git rejects the mounted repo when root does not own it, and pre-commit needs Git.
+DOCKER_ARGS += --env GIT_CONFIG_COUNT=1 --env GIT_CONFIG_KEY_0=safe.directory --env GIT_CONFIG_VALUE_0=/app
 DOCKER_ARGS += --workdir /app
 DOCKER_ARGS += --volume ${PWD}:/app
 DOCKER_ARGS += --volume ${HOME}/.aws:/root/.aws
@@ -124,6 +126,35 @@ docs/check:
 		terraform-docs --config "$(PROJECT_PATH)/.terraform-docs.yml" markdown table --output-check --output-file README.md --output-mode inject "$$dir"; \
 	done
 .PHONY: docs/check
+
+#-------------------------------------------------------------------------------
+# wrappers
+#-------------------------------------------------------------------------------
+
+## Generate the wrapper of every submodule
+wrappers:
+	@command -v pre-commit > /dev/null 2>&1 || (echo "[ERROR] pre-commit is not installed." && exit 1)
+	@command -v hcledit > /dev/null 2>&1 || (echo "[ERROR] hcledit is not installed." && exit 1)
+	@echo "[INFO] Generating wrappers in '$(REPO_NAME)'."
+	@# pre-commit also fails when a hook changes a file, which is the purpose here.
+	@if ! out="$$(pre-commit run terraform_wrapper_module_for_each --all-files --hook-stage manual 2>&1)"; then \
+		if ! grep -q 'files were modified by this hook' <<< "$$out" || grep -q '^- exit code:' <<< "$$out"; then \
+			echo "$$out"; echo "[ERROR] The wrapper hook failed."; exit 1; \
+		fi; \
+	fi
+	@# The hook template has an S3 example and assumes that the default branch is master.
+	@perl -0pi -e 's/\n+## Example: Manage multiple S3 buckets.*\z/\n/s; s/\?ref=master"/?ref=main"/g' wrappers/*/README.md
+.PHONY: wrappers
+
+## Check that every wrapper is current
+wrappers/check:
+	@set -e; before="$$(mktemp -d)"; trap 'rm -rf "$$before"' EXIT; \
+	cp -R wrappers "$$before/"; \
+	$(MAKE) --no-print-directory wrappers; \
+	if ! diff -r -x .terraform -x .terraform.lock.hcl "$$before/wrappers" wrappers; then \
+		echo "[ERROR] The wrappers were not current. Commit the regenerated files."; exit 1; \
+	fi
+.PHONY: wrappers/check
 
 #-------------------------------------------------------------------------------
 # test
