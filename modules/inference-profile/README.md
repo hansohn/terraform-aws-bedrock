@@ -12,7 +12,8 @@ Copy a system-defined inference profile by ID. The module looks up its ARN:
 
 ```hcl
 module "inference_profile" {
-  source = "hansohn/bedrock/aws//modules/inference-profile"
+  source  = "hansohn/bedrock/aws//modules/inference-profile"
+  version = "~> 0.2.0"
 
   name      = "team-a-claude"
   copy_from = "us.anthropic.claude-sonnet-4-5-20250929-v1:0"
@@ -33,7 +34,8 @@ specific guardrail version:
 
 ```hcl
 module "inference_profile" {
-  source = "hansohn/bedrock/aws//modules/inference-profile"
+  source  = "hansohn/bedrock/aws//modules/inference-profile"
+  version = "~> 0.2.0"
 
   name      = "team-a-claude"
   copy_from = "us.anthropic.claude-sonnet-4-5-20250929-v1:0"

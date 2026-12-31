@@ -56,7 +56,7 @@ requiring a guardrail (`consumer_policy_guardrail`).
 | -------------- | ------ |
 | SQL (Amazon Redshift) knowledge bases | Later release |
 | Data source types other than S3 for your own vector store | Not planned yet. A managed knowledge base accepts other connectors |
-| Agents, agent collaborators and action groups | v1.1. For new agents, consider Amazon Bedrock AgentCore (v0.3) |
+| Agents, agent collaborators and action groups | v1.1. For new agents, consider Amazon Bedrock AgentCore, which will have its own module |
 | Prompts and flows | v1.1 |
 | Custom models | v1.1 |
 | Bedrock Data Automation | Not planned yet |

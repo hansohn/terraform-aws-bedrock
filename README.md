@@ -48,15 +48,20 @@ names), so they read like the rest of that ecosystem.
 | [model-access](modules/model-access) | Marketplace model agreements and the Anthropic first-time-use form. **Accepts legal terms on your account** |
 | [knowledge-base](modules/knowledge-base) | Knowledge base with a vector store that Bedrock manages, or your own S3 Vectors, OpenSearch or Aurora store; data sources; least-privilege service role |
 
-AgentCore (v0.3) is planned. Classic Agents, Prompt Management and Flows will follow.
+Classic Agents, Prompt Management and Flows are planned. Amazon Bedrock AgentCore is a separate
+service and will have its own module.
 
 ## Usage
 
-Each module is consumed by its subdirectory path:
+Use each module by its subdirectory path. Pin the version, because a release before 1.0 can
+contain breaking changes. Each module README has more examples.
+
+### Guardrail
 
 ```hcl
 module "guardrail" {
-  source = "hansohn/bedrock/aws//modules/guardrail"
+  source  = "hansohn/bedrock/aws//modules/guardrail"
+  version = "~> 0.2.0"
 
   name                      = "default"
   blocked_input_messaging   = "Sorry, I can't help with that request."
@@ -76,13 +81,32 @@ module "guardrail" {
 }
 ```
 
+### Invocation Logging
+
+Bedrock allows one logging configuration for each account and Region. This module replaces
+an existing configuration:
+
+```hcl
+module "invocation_logging" {
+  source  = "hansohn/bedrock/aws//modules/invocation-logging"
+  version = "~> 0.2.0"
+
+  cloudwatch_config = {}
+
+  cloudwatch_log_group_retention_in_days = 30
+}
+```
+
+### Inference Profile
+
 Modules connect through outputs. A typical baseline wires a KMS key into logging and the
 guardrail, then hands the guardrail to the inference profile's consumer policy so every
 caller must apply it:
 
 ```hcl
 module "inference_profile" {
-  source = "hansohn/bedrock/aws//modules/inference-profile"
+  source  = "hansohn/bedrock/aws//modules/inference-profile"
+  version = "~> 0.2.0"
 
   name      = "team-a"
   copy_from = "us.amazon.nova-micro-v1:0"
@@ -97,6 +121,43 @@ module "inference_profile" {
 ```
 
 See [examples/secure-baseline](examples/secure-baseline) for the full composition.
+
+### Knowledge Base
+
+Bedrock manages the vector store and the embedding model:
+
+```hcl
+module "knowledge_base" {
+  source  = "hansohn/bedrock/aws//modules/knowledge-base"
+  version = "~> 0.2.0"
+
+  name = "docs"
+
+  data_sources = {
+    documents = {
+      s3_configuration = { bucket_name = "my-documents" }
+      sync_schedule    = { weekly = { day_of_week = "SUNDAY" } }
+    }
+  }
+}
+```
+
+### Model Access
+
+> [!WARNING]
+> Each entry accepts the legal and pricing terms of the model provider for your AWS account.
+> Get approval before you apply.
+
+```hcl
+module "model_access" {
+  source  = "hansohn/bedrock/aws//modules/model-access"
+  version = "~> 0.2.0"
+
+  model_agreements = {
+    "cohere.command-r-plus-v1:0" = {}
+  }
+}
+```
 
 ## Examples
 
