@@ -12,7 +12,7 @@ Bedrock runs the vector store and the embedding model. The data source syncs eac
 ```hcl
 module "knowledge_base" {
   source  = "hansohn/bedrock/aws//modules/knowledge-base"
-  version = "~> 0.2.0"
+  version = "~> 0.3.0"
 
   name = "docs"
 
@@ -32,7 +32,7 @@ Use an S3 Vectors index that you own. The dimensions must match the index:
 ```hcl
 module "knowledge_base" {
   source  = "hansohn/bedrock/aws//modules/knowledge-base"
-  version = "~> 0.2.0"
+  version = "~> 0.3.0"
 
   name = "docs"
   type = "VECTOR"
@@ -73,7 +73,7 @@ this order:
 ```hcl
 module "knowledge_base" {
   source  = "hansohn/bedrock/aws//modules/knowledge-base"
-  version = "~> 0.2.0"
+  version = "~> 0.3.0"
 
   name = "docs"
   type = "VECTOR"
