@@ -11,6 +11,7 @@
   </p>
   <p>
     <a href="#modules">Modules</a> •
+    <a href="#service-coverage">Coverage</a> •
     <a href="#usage">Usage</a> •
     <a href="#examples">Examples</a> •
     <a href="#development">Development</a> •
@@ -32,7 +33,7 @@ names), so they read like the rest of that ecosystem.
 ## Highlights
 
 - **aws provider only** // No `awscc`, `opensearch` or `time` providers, and no provider configured inside a module
-- **Current Bedrock only** // No Kendra, legacy model defaults or deprecated resources. See [Migrating from aws-ia/terraform-aws-bedrock](docs/migration-from-aws-ia.md)
+- **Current Bedrock only** // No Kendra, Agents Classic, legacy model defaults or deprecated resources. See [Migrating from aws-ia/terraform-aws-bedrock](docs/migration-from-aws-ia.md)
 - **No hard-coded models** // Model and inference profile ARNs are inputs or data source lookups
 - **Least privilege** // Service roles trust Bedrock only for your account and Region (`aws:SourceAccount`, `aws:SourceArn`), and the inference profile module emits a scoped consumer policy
 - **Bring your own** // KMS keys, S3 buckets and IAM roles can be passed in rather than created
@@ -48,8 +49,29 @@ names), so they read like the rest of that ecosystem.
 | [model-access](modules/model-access) | Marketplace model agreements and the Anthropic first-time-use form. **Accepts legal terms on your account** |
 | [knowledge-base](modules/knowledge-base) | Knowledge base with a vector store that Bedrock manages, or your own S3 Vectors, OpenSearch or Aurora store; data sources; least-privilege service role |
 
-Classic Agents, Prompt Management and Flows are planned. Amazon Bedrock AgentCore is a separate
-service and will have its own module.
+## Service Coverage
+
+This table shows which Amazon Bedrock features these modules support. "Planned" features have
+no release date. For a feature without a module, use the AWS provider resource directly.
+
+| Feature | Status | Module or provider resource |
+| ------- | ------ | --------------------------- |
+| Guardrails, versions, sharing and account-level enforcement | Available | [guardrail](modules/guardrail) |
+| Model invocation logging | Available | [invocation-logging](modules/invocation-logging) |
+| Application inference profiles | Available | [inference-profile](modules/inference-profile) |
+| Model agreements and the Anthropic first-time-use form | Available | [model-access](modules/model-access) |
+| Knowledge bases: managed, S3 Vectors, OpenSearch and Aurora | Available | [knowledge-base](modules/knowledge-base) |
+| Knowledge bases: SQL (Amazon Redshift) | Planned | `aws_bedrockagent_knowledge_base` |
+| Prompt Management | Planned | `aws_bedrockagent_prompt` |
+| Flows | Planned | `aws_bedrockagent_flow` |
+| Data Automation | Planned | `aws_bedrockdataautomation_*` |
+| Provisioned Throughput | Planned | `aws_bedrock_provisioned_model_throughput` |
+| Custom models | Not planned yet | `aws_bedrock_custom_model` |
+| Batch inference and evaluation jobs | Not planned yet | `aws_bedrock_model_invocation_job`, `aws_bedrock_evaluation_job` |
+| Agents Classic | Not supported | [Closed to new customers](https://docs.aws.amazon.com/bedrock/latest/userguide/agents-classic-maintenance-mode.html) since 2026-07-30 |
+
+For new agents, AWS recommends Amazon Bedrock AgentCore. It is a separate service with its own
+module: [terraform-aws-agentcore](https://github.com/hansohn/terraform-aws-agentcore).
 
 ## Usage
 
