@@ -184,9 +184,9 @@ source_iam_role_policy_documents = [data.aws_iam_policy_document.read_secret.jso
   a change that you did not make, add those keys to your JSON.
 - **Cross-account buckets.** Set `bucket_owner_account_id`. The bucket policy in the other
   account must also allow the role.
-- **Not supported.** SQL (Amazon Redshift) and Amazon Kendra knowledge bases, vector stores
-  that are not listed above, multimodal embeddings and storage, Bedrock Data Automation
-  parsing, context enrichment and Lambda transformations.
+- **Not supported.** Amazon Kendra knowledge bases, vector stores that are not listed above,
+  multimodal embeddings and storage, Bedrock Data Automation parsing, context enrichment and
+  Lambda transformations. SQL (Amazon Redshift) knowledge bases are planned.
 
 <!-- BEGIN_TF_DOCS -->
 ## Requirements

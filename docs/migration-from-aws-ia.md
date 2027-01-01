@@ -58,6 +58,9 @@ requiring a guardrail (`consumer_policy_guardrail`).
 | Prompts and flows | Planned |
 | Bedrock Data Automation | Planned |
 | Data source types other than S3 for your own vector store | Not planned yet. A managed knowledge base accepts other connectors |
+| MongoDB Atlas, Pinecone and Neptune Analytics vector stores | Not planned yet |
+| Context enrichment, Lambda transformations and supplemental data storage for knowledge bases | Not planned yet |
+| Automated Reasoning policies for guardrails | Not planned yet |
 | Custom models | Not planned yet |
 | Agents, agent collaborators and action groups | Not supported. See [Agents](#agents) |
 
