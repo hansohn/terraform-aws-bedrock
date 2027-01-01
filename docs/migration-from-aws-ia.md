@@ -50,16 +50,29 @@ New: published versions on change (`create_version`), resource policies
 New: a least-privilege consumer IAM policy (`create_consumer_policy`), optionally
 requiring a guardrail (`consumer_policy_guardrail`).
 
-### Not Yet Available
+### Not Available
 
 | aws-ia feature | Status |
 | -------------- | ------ |
-| SQL (Amazon Redshift) knowledge bases | Later release |
+| SQL (Amazon Redshift) knowledge bases | Planned |
+| Prompts and flows | Planned |
+| Bedrock Data Automation | Planned |
 | Data source types other than S3 for your own vector store | Not planned yet. A managed knowledge base accepts other connectors |
-| Agents, agent collaborators and action groups | v1.1. For new agents, consider Amazon Bedrock AgentCore, which will have its own module |
-| Prompts and flows | v1.1 |
-| Custom models | v1.1 |
-| Bedrock Data Automation | Not planned yet |
+| MongoDB Atlas, Pinecone and Neptune Analytics vector stores | Not planned yet |
+| Context enrichment, Lambda transformations and supplemental data storage for knowledge bases | Not planned yet |
+| Automated Reasoning policies for guardrails | Not planned yet |
+| Custom models | Not planned yet |
+| Agents, agent collaborators and action groups | Not supported. See [Agents](#agents) |
+
+### Agents
+
+AWS [closed Agents Classic to new customers](https://docs.aws.amazon.com/bedrock/latest/userguide/agents-classic-maintenance-mode.html)
+on 2026-07-30, so this module does not support it.
+
+- **Existing agents:** they continue to work, and AWS has no planned end-of-life date. Keep them
+  in aws-ia, or manage them with the `aws_bedrockagent_agent*` resources.
+- **New agents:** AWS recommends Amazon Bedrock AgentCore. Use
+  [terraform-aws-agentcore](https://github.com/hansohn/terraform-aws-agentcore).
 
 ## Moving Existing Resources
 
